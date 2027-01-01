@@ -6,3 +6,5 @@ key.json
 mathbook-*.json
 *.unsigned.apk
 __pycache__/
+math/dev/shell-src/**/build/
+math/dev/shell-src/.gradle/

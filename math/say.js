@@ -41,5 +41,7 @@ Say.stop = () => { turn++; now.forEach(s => { try { s.stop(); } catch (e) { } })
 Say.warm = t => { if (root.Sfx && Sfx.ctx()) ready().then(() => idx && parts(t).flat().forEach(c => clip(Sfx.ctx(), key(c)))); };
 /* 모든 토막이 있으면 들려주고 true. 하나라도 없으면 false (기기 목소리가 대신 읽는다) */
 Say.play = async (t, wait) => { Say.stop(); const me = turn, t0 = performance.now(), ctx = root.Sfx && Sfx.ctx(); if (!ctx) return false; await ready(); if (!idx) return false; const ls = parts(t); if (ls.flat().some(c => !idx[key(c)])) return false;
-  const bs = await Promise.all(ls.map(l => Promise.all(l.map(c => clip(ctx, key(c)))))); if (me !== turn) return true; if (bs.flat().some(b => !b) || ctx.state !== 'running') return false; let at = ctx.currentTime + Math.max(.03, (wait || 0) - (performance.now() - t0) / 1000); for (const l of bs) { for (const b of l) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(at); now.push(s); at += b.duration + .03; } at += .26; } return true; };
+  const bs = await Promise.all(ls.map(l => Promise.all(l.map(c => clip(ctx, key(c)))))); if (me !== turn) return true; if (bs.flat().some(b => !b) || ctx.state !== 'running') return false; let at = ctx.currentTime + Math.max(.03, (wait || 0) - (performance.now() - t0) / 1000); for (const l of bs) { for (const b of l) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(at); now.push(s); at += b.duration + .03; } at += .26; } till = at; return true; };
+/* 지금 들려주는 말이 끝날 때까지 몇 초 */
+let till = 0; Say.len = () => { const c = root.Sfx && Sfx.ctx(); return c ? Math.max(0, till - c.currentTime) : 0; };
 })(typeof window === 'undefined' ? globalThis : window);

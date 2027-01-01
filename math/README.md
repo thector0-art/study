@@ -1,8 +1,9 @@
-# 수학 공책
+# 비법노트 (수학 + 영어)
 
 2027-01-01에 playground 저장소의 `math/`(커밋 82a537b)에서 옮겨 왔어요.
 
-- 화면과 문제: `index.html`, `app.js`(화면), `problems.js`(문제), `net.js`(태블릿 기록 모으기), `scene.js`·`avatar.js`·`people.js`·`rides.js`(3D), `say.js`(읽어 주기), `voice/`(목소리 mp3)
+- 화면과 문제: `index.html`, `app.js`(화면), `problems.js`(문제), `net.js`(태블릿 기록 모으기), `scene.js`·`avatar.js`·`people.js`·`rides.js`·`toys.js`(3D), `say.js`(읽어 주기), `voice/`(목소리 mp3)
+- 영어: `english-data.js`(글, 낱말, 문장, 알파벳), `english.js`(문제 만들기와 하루 문제 고르기), `mic.js`(말로 답하기)
 - `app/math.apk`: 열쇠가 없는 공개용 앱 5판
 - `dev/`: 앱을 만들고 시험할 때만 쓰는 것. 앱 안에는 들어가지 않아요.
 
@@ -11,6 +12,15 @@
 ## 꼭 지킬 것
 - **이미 낸 문제를 만드는 함수(유형)는 고치거나 지우지 않아요.** 기록에는 유형 이름과 seed만 있어서, 바꾸면 옛 기록의 문제가 달라져요. 그만 낼 유형은 `problems.js`의 `OLDT`에 넣어요.
 - 기록 이름(localStorage `mathbook-v1`, IndexedDB `mathbook`)을 바꾸지 않아요. 바꾸면 기록이 사라진 것처럼 보여요.
+
+## 영어에서 지킬 것
+- 영어 유형은 이름 가운데가 `e1`, `e2`, `e3`이에요. 기록의 seed를 1000으로 나눈 나머지가 몇 번째 자료인지라서, `english-data.js`의 **순서를 바꾸거나 지우지 말고 새 자료는 맨 뒤에** 더해요.
+- 아이 목소리는 기기 안에서만 알아들어요. 보통 음성 인식(`createSpeechRecognizer`, `processLocally` 없는 웹 음성 인식)은 목소리를 서버로 보낼 수 있어 쓰지 않아요.
+- 알아들은 말은 아이가 확인을 눌러야 채점해요.
+- 하루 영어는 수학과 같은 20·10·10문제예요. 시우는 글 두 편(8문제)과 문장 규칙 2문제, 낱말 10문제예요.
+- 글 문제는 정답이 늘 가장 긴 보기가 되지 않게 오답 길이를 섞어요(`dev/tests/english-data.js`가 세어 줘요).
+- 과목을 더할 때는 `app.js`의 `SUBJ`, `DAY`, `COVER`에 더하면 첫 화면에 공책이 하나 더 생겨요.
+- 영어 소리는 기기의 영어 목소리로, 연우와 린우의 우리말 안내는 `voice/`의 목소리로 읽어요. 빠진 말은 `dev/tests/voice-english.js`로 찾아요.
 
 ## 목소리
 연우와 린우의 문제나 힌트 글을 바꿨을 때만 해요.
@@ -30,9 +40,9 @@ apksigner sign --ks 서명키.jks --v4-signing-enabled false math.apk
 - 깔린 앱 위에 업데이트되려면 앱 ID `io.github.thector0art.mathbook`와 서명 키가 그대로여야 해요.
   지금 키의 SHA-256: `DA:56:58:B3:83:6B:F6:3B:11:3B:28:52:19:FD:01:3C:11:A7:F8:B5:AF:8A:B9:0A:70:58:C7:C0:7C:05:E5:A8`
 - 가족용 앱은 `make-app.py` 맨 뒤에 열쇠 파일을 더 주면 돼요. 만든 앱은 비공개 저장소 `mathbook-data`의 `app/math-family.apk`에만 둬요.
-- `dev/shell.apk`는 놀이터 앱에서 게임을 뺀 틀이고, `dev/shell-src/`는 그 틀의 원본 코드예요(참고용).
+- `dev/shell.apk`는 속이 빈 앱 틀이고, `dev/shell-src/`가 그 코드예요. 코드를 고쳐 올리면 Actions "비법노트 앱 틀"이 새 틀을 만들어 같은 가지에 올려요.
 - `dev/cmp-apk.py`로 두 앱의 속이 같은지 볼 수 있어요.
 
-## GitHub Actions (직접 눌렀을 때만 돌아요)
-- 수학 공책 앱 시험: `app/math.apk`를 가상 태블릿에서 풀어 봐요.
+## GitHub Actions
+- 비법노트 앱 시험: 지금 소스로 임시 앱을 만들어 가상 태블릿에서 풀어 봐요.
 - 수학 공책 목소리: `dev/voice.json`에 있는데 `voice/`에 없는 말을 만들어요.

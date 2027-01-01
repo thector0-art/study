@@ -1,4 +1,4 @@
-// 가상 태블릿에 수학 공책(math.apk)을 깔고 세 아이 문제를 풀어 봐요: node math/dev/try-app.mjs <math.apk> <화면 폴더>
+// 가상 태블릿에 비법노트(math.apk)을 깔고 세 아이 문제를 풀어 봐요: node math/dev/try-app.mjs <math.apk> <화면 폴더>
 // PLAYGROUND=놀이터 apk 를 주면 두 앱이 함께 깔리는지도 봐요.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -34,11 +34,20 @@ const answer = (k, right) => run(`(()=>{const s=__mb.st.kids.${k}.day,c=s.sim||s
   else for(const d of String(${right}?a.v:(a.v==3?4:3)))C('[data-n="'+d+'"]');
   const o=document.querySelector('#ok');if(o)o.click()})()`);
 await open(); await shot('home');
-const perm = adb('shell', 'dumpsys', 'package', PKG).toString(); say(!/RECORD_AUDIO/.test(perm) && /INTERNET/.test(perm), '마이크 권한 없음, 인터넷 권한 있음(기록 모으기용)');
+const perm = adb('shell', 'dumpsys', 'package', PKG).toString(); say(/RECORD_AUDIO: granted=false/.test(perm) && /INTERNET/.test(perm), '마이크는 아직 허락받지 않음, 인터넷 권한 있음(기록 모으기용)');
 console.log('기록 모으기 주소: ' + await run(`fetch('https://api.github.com/zen',{headers:{'X-GitHub-Api-Version':'2022-11-28'}}).then(r=>'닿음 '+r.status).catch(e=>'안 닿음 '+e)`));
 await run(`Object.assign(__mb.st.kids.siwoo.look,{ride:'rocket'});Object.assign(__mb.st.kids.yeonwoo.look,{ride:'bike'});Object.assign(__mb.st.kids.rinwoo.look,{ride:'swing'});__mb.save()`);
 console.log('목소리: ' + await run('JSON.stringify(speechSynthesis.getVoices().map(v=>v.name))'));
 console.log('읽어 주기: ' + await run(`new Promise(r=>{const u=new SpeechSynthesisUtterance('안녕, 같이 풀자');u.lang='ko-KR';u.onend=()=>r('끝까지 읽음');u.onerror=e=>r('오류 '+e.error);speechSynthesis.speak(u);setTimeout(()=>r('시간 넘음'),20000)})`));
+console.log('말로 답하기: ' + await run('Mic.state') + ', 영어 목소리 ' + await run(`speechSynthesis.getVoices().some(v=>/^en/.test(v.lang))`));
+// 영어: 세 아이 첫 문제. 말하기 단추가 있으면 눌러서 멈추지 않는지도 본다
+for (const k of ['siwoo', 'yeonwoo', 'rinwoo']) {
+  await run(`document.querySelector('[data-go=${k}]').click()`); await wait(1500); await run(`document.querySelector('[data-sj=e]').click()`); await wait(800); await run(`document.querySelector('#start').click()`); await wait(7000); await shot('en_' + k);
+  if (k === 'siwoo' && await run(`!!document.querySelector('.talk:not([hidden]) #mic')`)) { adb('shell', 'pm', 'grant', PKG, 'android.permission.RECORD_AUDIO'); await run(`document.querySelector('#mic').click()`); await wait(18000); console.log('  말하기를 누른 뒤: ' + await run(`document.querySelector('.talk p').textContent`)); say(await run(`!document.querySelector('#mic').classList.contains('on')`), '말하기가 끝나고 다시 누를 수 있음'); }
+  await run(`(()=>{const s=__mb.st.kids.${k}.dayE,c=s.list[s.i],a=__mb.make(c.id,c.seed,c.max).a,C=x=>document.querySelector(x).click();if(a.t==='pick')C('[data-o="'+a.v+'"]');else for(const d of a.v)C('[data-n="'+d+'"]');const o=document.querySelector('#ok');if(o)o.click()})()`); await wait(800);
+  say(await run(`__mb.st.kids.${k}.dayE.i===1&&__mb.st.kids.${k}.pts>0`), `${k} 영어 한 문제`);
+  for (let i = 0; i < 2; i++) { await run(`document.querySelector('.back').click()`); await wait(800); } await run(`document.querySelector('[data-go=${k}]').click()`); await wait(500); await run(`document.querySelector('[data-sj=m]').click()`); await wait(500); await run(`document.querySelector('.back').click()`); await wait(800);
+}
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await wait(2000);      // 문제 풀기는 인터넷 없이
 for (const k of ['siwoo', 'yeonwoo', 'rinwoo']) {
   await run(`document.querySelector('[data-go=${k}]').click()`); await wait(4000); if (k === 'yeonwoo') await shot('kid');
@@ -60,7 +69,7 @@ say(/mathbook-.*json/.test(adb('shell', 'find', '/sdcard/Download', '/sdcard/Doc
 await run(`__mb.st.kids.siwoo.pts=0;__mb.save();document.querySelector('#pick').click()`); await wait(6000);
 const tap = re => { adb('shell', 'uiautomator', 'dump', '--compressed', '/sdcard/ui.xml'); const x = adb('shell', 'cat', '/sdcard/ui.xml').toString(), n = (x.match(/<node[^>]*>/g) || []).find(n => re.test((n.match(/ (?:text|content-desc)="[^"]*"/g) || []).join(' '))); if (!n) { console.log('  화면 글자: ' + [...x.matchAll(/ text="([^"]+)"/g)].map(m => m[1]).join(' | ').slice(0, 500)); return false; } const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); adb('shell', 'input', 'tap', String((a + c) >> 1), String((b + d) >> 1)); return true; };
 const file = / text="mathbook/; let got = tap(file);
-if (!got && tap(/Show roots|Open navigation/i)) { await wait(2000); tap(/"Downloads"/); await wait(3000); got = tap(file); if (!got && tap(/슈연린팜|수학 공책/)) { await wait(2500); got = tap(file); } }
+if (!got && tap(/Show roots|Open navigation/i)) { await wait(2000); tap(/"Downloads"/); await wait(3000); got = tap(file); if (!got && tap(/슈연린팜|비법노트/)) { await wait(2500); got = tap(file); } }
 await wait(5000); const yes = await run(`!!document.querySelector('#yes')`); if (yes) { await run(`document.querySelector('#yes').click()`); await wait(1500); }
 const back = await run('__mb.st.kids.siwoo.pts'); say(got && yes && back > 0, `기록 파일 다시 가져오기 (시우 ${back}점)`);
 if (!got) { adb('shell', 'input', 'keyevent', 'BACK'); await wait(1500); }
@@ -71,6 +80,6 @@ const after = await run(`JSON.stringify(['siwoo','yeonwoo','rinwoo'].map(k=>[__m
 adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'system', 'user_rotation', '1'); await wait(5000);
 await run(`document.querySelector('[data-go=yeonwoo]').click()`); await wait(1000); await run(`document.querySelector('#start').click()`); await wait(6000); await shot('portrait');
 say(await run('innerHeight>innerWidth&&document.documentElement.scrollWidth<=innerWidth'), '세로 화면');
-/* 공개 앱에는 열쇠 파일이 없는 것이 맞다 */
-const fail = [...new Set(errors)].filter(e => !/404.*\/key\.json$/.test(e)); say(!fail.length, '오류 ' + JSON.stringify(fail));
+/* 공개 앱에는 열쇠 파일이 없는 것이 맞다. zen은 위에서 시험 코드가 직접 불러 본 주소라서, 깃허브가 막아도 앱의 오류가 아니다 */
+const fail = [...new Set(errors)].filter(e => !/404.*\/key\.json$/.test(e) && !/api\.github\.com\/zen$/.test(e)); say(!fail.length, '오류 ' + JSON.stringify(fail));
 process.exit(bad ? 1 : 0);

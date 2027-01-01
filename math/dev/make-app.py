@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""수학 공책 앱(math.apk)을 만들어요. 앱 틀(shell.apk, 놀이터 앱에서 게임을 뺀 것)에 이름, 아이콘, 속 파일을 넣어요.
+"""비법노트 앱(math.apk)을 만들어요. 앱 틀(shell.apk, shell-src로 만든 것)에 판 번호, 아이콘, 속 파일을 넣어요.
 사용: python3 -I math/dev/make-app.py 버전번호 서명안한.apk [열쇠파일]   (그다음 zipalign -p 4, apksigner)
 열쇠파일(key.json, {"code": 연결 코드})을 주면 켜자마자 기록 모으기에 연결되는 가족용 앱이 돼요. 그 파일과 가족용 앱은 공개 저장소에 절대 올리지 마세요.
-필요: pillow. 마이크 권한은 필요 없어서 빼요. 인터넷 권한은 부모님이 '태블릿 기록 모으기'를 연결했을 때만 써요."""
+필요: pillow. 마이크 권한은 '말로 답하기'에만 써요. 인터넷 권한은 부모님이 '태블릿 기록 모으기'를 연결했을 때만 써요."""
 import io, os, struct, sys, zipfile
 from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); VER = int(sys.argv[1]); OUT = sys.argv[2]
-OLD, PKG, NONE = 'io.github.thector0art.playground', 'io.github.thector0art.mathbook', 0xffffffff
+PKG = 'io.github.thector0art.mathbook'
 z = zipfile.ZipFile(os.path.join(ROOT, 'math/dev/shell.apk'))
 
 def pool_read(b, o):
@@ -39,30 +39,19 @@ def pool_write(S, flags, ns=0, styles=(b'', b'')):
     return struct.pack('<HHIIIIII', 1, 28, ss + len(d) + len(styles[1]), len(S), ns, flags, ss, st) + struct.pack(f'<{len(S)}I', *offs) + styles[0] + d + styles[1]
 
 def manifest(b):
-    S, fl, size, _, _ = pool_read(b, 8); i = 8 + size; out = bytearray(); skip = None; ver = gone = 0
-    DROP = {'android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.hardware.microphone'}
-    at = lambda c, o: struct.unpack_from('<I', c, o)[0]
-    while i < len(b):
-        ty, hs, sz = struct.unpack_from('<HHI', b, i); c = bytearray(b[i:i + sz]); i += sz
-        if ty == 0x102:
-            a0, _, cnt = struct.unpack_from('<HHH', c, hs + 8); name = S[at(c, hs + 4)]
+    """판 번호만 바꿔요. 틀의 판은 늘 1(1.0.1)이에요."""
+    S, fl, size, _, _ = pool_read(b, 8); i = 8 + size; out = bytearray(b[i:]); ver = o = 0
+    while o < len(out):
+        ty, hs, sz = struct.unpack_from('<HHI', out, o)
+        if ty == 0x102 and S[struct.unpack_from('<I', out, o + hs + 4)[0]] == 'manifest':
+            a0, _, cnt = struct.unpack_from('<HHH', out, o + hs + 8)
             for j in range(cnt):
-                o = hs + a0 + 20 * j; an = S[at(c, o + 4)]; raw = at(c, o + 8)
-                if an == 'versionCode' and name == 'manifest': struct.pack_into('<I', c, o + 16, VER); ver += 1
-                if an == 'name' and name in ('uses-permission', 'uses-feature') and raw != NONE and S[raw] in DROP: skip = name
-            if skip: gone += 1; continue
-        elif skip and ty == 0x103: assert S[at(c, hs + 4)] == skip; skip = None; continue
-        out += c
-    assert ver == 1 and gone == 3, (ver, gone)
-    new = {OLD: PKG, OLD + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION': PKG + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', OLD + '.androidx-startup': PKG + '.androidx-startup', '1.0.4': f'1.0.{VER}'}
-    assert all(k in S for k in new); S = [new.get(s, s) for s in S]; r = pool_write(S, fl) + bytes(out)
+                q = o + hs + a0 + 20 * j
+                if S[struct.unpack_from('<I', out, q + 4)[0]] == 'versionCode': struct.pack_into('<I', out, q + 16, VER); ver += 1
+        o += sz
+    assert ver == 1 and S.count('1.0.1') == 1 and PKG in S and 'android.permission.RECORD_AUDIO' in S
+    r = pool_write([f'1.0.{VER}' if s == '1.0.1' else s for s in S], fl) + bytes(out)
     return struct.pack('<HHI', 3, 8, 8 + len(r)) + r
-
-def strings(b):
-    t, h, total, npk = struct.unpack_from('<HHII', b, 0); S, fl, size, ns, st = pool_read(b, h)
-    new = {'슈연린팜 놀이터': '수학 공책', '놀이터 메인 화면으로 갈까요?': '처음 화면으로 갈까요?', '놀이터를 끝낼까요?': '수학 공책을 끝낼까요?', '계속 놀래요': '계속할래요'}
-    assert all(k in S for k in new), [k for k in new if k not in S]
-    r = pool_write([new.get(s, s) for s in S], fl, ns, st) + b[h + size:]; return struct.pack('<HHII', t, h, h + len(r), npk) + r
 
 icon = Image.open(os.path.join(ROOT, 'math/icon-512.png')).convert('RGBA')
 def png(old, fg):
@@ -75,7 +64,6 @@ for f in z.infolist():
     if f.filename.startswith(('assets/www/', 'META-INF/')) and not f.filename.endswith(('.version', '.properties')) or f.filename.startswith('assets/www/'): continue
     d = z.read(f)
     if f.filename == 'AndroidManifest.xml': d = manifest(d)
-    elif f.filename == 'resources.arsc': d = strings(d)
     elif f.filename.endswith('/ic_bg.png'): d = png(d, 0); n += 1
     elif f.filename.endswith('/ic_fg.png'): d = png(d, 1); n += 1
     o.writestr(f, d, compress_type=f.compress_type)
