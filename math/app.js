@@ -13,7 +13,7 @@ const $ = s => app.querySelector(s), on = (s, f) => app.querySelectorAll(s).forE
 const ICO = { back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12l8 8"/></svg>', ear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg>' };
 
 /* ---------- 저장 ---------- */
-const fresh = () => ({ v: 1, set: { snd: 1, pen: 1, n: { siwoo: 20, yeonwoo: 10, rinwoo: 10 }, r10: 1, e: { siwoo: 10, yeonwoo: 5, rinwoo: 5 }, term: 0, max: 10 }, kids: Object.fromEntries(IDS.map((k, i) => [k, { pts: 0, own: {}, look: { base: ['cat', 'dino', 'rabbit'][i] }, log: [], day: null, pic: null }])) });
+const fresh = () => ({ v: 1, set: { snd: 1, pen: 1, n: { siwoo: 20, yeonwoo: 10, rinwoo: 10 }, r10: 1, e: { siwoo: 20, yeonwoo: 10, rinwoo: 10 }, term: 0, max: 10 }, kids: Object.fromEntries(IDS.map((k, i) => [k, { pts: 0, own: {}, look: { base: ['cat', 'dino', 'rabbit'][i] }, log: [], day: null, pic: null }])) });
 let st; try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (!st || st.v !== 1) st = fresh();
 function settle() {
 Sfx.on = st.set.snd !== 0; Sfx.penOn = st.set.pen !== 0;
@@ -83,7 +83,7 @@ function today(k) { const K = st.kids[k], d = day(); /* 2027-01-01: 시우 문�
 /* 영어: 오늘 문제와 골라 풀기. 아직 시작하지 않은 날은 분량을 바꾸면 다시 만든다 */
 const enUnits = k => EN.KIDS[k].units.map(u => u[0]), enSheet = l => ({ list: l.map(x => ({ ...x, max: 10 })), i: 0, tries: 0, wrong: [], sim: null, got: 0, first: 0 });
 function todayE(k) { const K = st.kids[k], d = day(), n = st.set.e[k], D = K.dayE; if (!D || D.date !== d || (!D.i && !D.tries && !D.sim && D.list.length !== n)) { K.dayE = { date: d, rev: 1, ...enSheet(n ? EN.list(k, enUnits(k), n, all(k).log, d) : []) }; save(); } return K.dayE; }
-const DAY = { m: today, e: todayE }, SUBJ = { m: '수학', e: '영어' }, subjOf = s => s.list.length && isEn(s.list[0].id) ? 'e' : 'm';
+const DAY = { m: today, e: todayE }, SUBJ = { m: '수학', e: '영어' }, COVER = { m: '+ − × ÷', e: 'A B C' }, subjOf = s => s.list.length && isEn(s.list[0].id) ? 'e' : 'm';
 /* 풀 과목: 수학을 다 풀었으면 영어부터 */
 const ended = d => d.i >= d.list.length, tab = {}, tabOf = k => tab[k] || (ended(today(k)) && !ended(todayE(k)) ? 'e' : 'm');
 
@@ -130,7 +130,10 @@ const topbar = (t, extra) => `<header class="top"><button class="back" aria-labe
 
 /* ---------- 처음 ---------- */
 function home() {
-  screen(`<div class="home">${IDS.map(k => { const ds = ['m', 'e'].map(j => [j, DAY[j](k)]).filter(x => x[1].list.length); return `<button class="band ${k}" data-go="${k}">${Scene.of(k)}<b>${KIDS[k].name}</b><span class="lv">${KIDS[k].level}</span><span class="pic">${pic(k)}</span><span class="foot">${ds.map(([j, d]) => `<span class="sb"><span>${SUBJ[j]}</span><span class="bar"><i style="width:${d.i / d.list.length * 100}%"></i></span><span>${ended(d) ? '다 풀었어요' : `${d.i}/${d.list.length}`}</span></span>`).join('')}</span></button>`; }).join('')}<button class="par rkb">점수 순위</button><button class="par pg">부모님 화면</button></div>`);
+  /* 과목 공책. 과목을 더할 때는 SUBJ, DAY, COVER에 한 줄씩 더하면 단추가 하나 더 생긴다 */
+  const book = (k, j, d) => `<button class="nb ${j}" data-nb="${k}:${j}" aria-label="${KIDS[k].name} ${SUBJ[j]}, ${ended(d) ? '다 풀었어요' : `${d.list.length}문제 가운데 ${d.i}개 풀었어요`}"><span class="cv" aria-hidden="true">${COVER[j]}</span><b>${SUBJ[j]}</b><span class="bar"><i style="width:${d.i / d.list.length * 100}%"></i></span><em>${ended(d) ? '다 풀었어요' : `${d.i}/${d.list.length}`}</em></button>`;
+  screen(`<header class="hd"><img src="icon-192.png" alt=""><h1>비법노트</h1><span class="sp"></span><button class="rkb">점수 순위</button><button class="pg">부모님 화면</button></header><div class="home">${IDS.map(k => `<section class="band ${k}"><button class="who" data-go="${k}" aria-label="${KIDS[k].name}"></button>${Scene.of(k)}<b class="nm">${KIDS[k].name}</b><span class="lv">${KIDS[k].level}</span><span class="pic">${pic(k)}</span><div class="foot">${Object.keys(SUBJ).map(j => [j, DAY[j](k)]).filter(x => x[1].list.length).map(([j, d]) => book(k, j, d)).join('')}</div></section>`).join('')}</div>`, 'hm');
+  on('[data-nb]', e => { const [k, j] = e.dataset.nb.split(':'); tab[k] = j; Sfx.tap(); kid(k); });
   on('[data-go]', e => kid(e.dataset.go)); on('.pg', gate); on('.rkb', board); fillPics();
 }
 /* ---------- 아이 화면 ---------- */

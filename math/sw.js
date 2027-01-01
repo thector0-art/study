@@ -1,5 +1,5 @@
 // 비법노트를 인터넷이 없을 때도 열 수 있게 저장한다. 인터넷이 되면 늘 새 파일을 쓴다.
-const CACHE = 'mathbook-17';
+const CACHE = 'mathbook-18';
 const FILES = ['./', './index.html', './style.css', './problems.js', './english-data.js', './english.js', './mic.js', './avatar.js', './people.js', './rides.js', './toys.js', './app.js', './scene.js', './sound.js', './say.js', './fx.js', './net.js', './three.global.js', './fonts/Pretendard-Medium.subset.woff2', './fonts/Pretendard-Bold.subset.woff2', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mathbook-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

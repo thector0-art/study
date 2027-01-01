@@ -111,16 +111,16 @@ const types = (k, u) => Object.keys(BANK[k][u]).map(t => `${k}.${u}.${t}`);
 /* 린우: 네 글자씩. 한 글자를 최근 세 번 중 두 번 넘게 한 번에 맞히면 익힌 것으로 본다 */
 function known(log, pre) { const m = {}; for (const l of log) if (l[1].startsWith(pre) && !l[6]) (m[at(l[2])] = m[at(l[2])] || []).push(l[4] === 0); return i => { const a = (m[i] || []).slice(-3); return a.length > 1 && a.filter(Boolean).length > 1; }; }
 function letters(u, n, log, all) {
-  const ok = known(log, `rinwoo.${u}.`); let g = 0; while (g < 24 && [0, 1, 2, 3].every(i => g + i > 25 || ok(g + i))) g += 4; if (g > 25) g = 24;
+  const ok = known(log, `rinwoo.${u}.`); let g = 0; while (g < 24 && [0, 1, 2, 3].every(i => g + i > 25 || ok(g + i))) g += 4; if (g > 25) { const ts = types('rinwoo', u); return shuf(choose(usable(ts[0]), log, `rinwoo.${u}.`, n, all)).map((i, j) => ({ id: ts[j % ts.length], seed: seedOf(i) })); } /* 다 익혔으면 모든 글자에서 고루 */
   const now = [0, 1, 2, 3].map(i => g + i).filter(i => i < 26), todo = now.filter(i => !ok(i)), old = Array.from({ length: g }, (_, i) => i), back = Math.min(old.length, Math.floor(n * .3)), list = [...choose(old, log, `rinwoo.${u}.`, back, all)];
   for (const src of [shuf(todo.length ? todo : now), shuf(now)]) for (const i of src) if (list.length < n && !list.includes(i)) list.push(i);
-  while (list.length < n) list.push(now[list.length % now.length]); const ts = types('rinwoo', u); return shuf(list).map((i, j) => ({ id: ts[j % ts.length], seed: seedOf(i) }));
+  while (list.length < n) list.push(now[list.length % now.length]); const ts = types('rinwoo', u); const use = {}; /* 같은 글자는 다른 유형으로 */ return shuf(list).map((i, j) => { const c = use[i] === undefined ? j : use[i] + 1; use[i] = c; return { id: ts[c % ts.length], seed: seedOf(i) }; });
 }
 const done = (log, u) => { const ok = known(log, `rinwoo.${u}.`); return Array.from({ length: 26 }, (_, i) => i).every(ok); };
 /* 하루 문제. units가 하나면 그 단원만 */
 function list(k, units, n, log, today) {
   const one = units.length === 1, out = [];
-  if (k === 'rinwoo') { const u = one ? units[0] : !done(log, 'e1') ? 'e1' : !done(log, 'e2') ? 'e2' : 'e3'; return letters(u, n, log, today); }
+  if (k === 'rinwoo') { const u = one ? units[0] : !done(log, 'e1') ? 'e1' : !done(log, 'e2') ? 'e2' : 'e3'; if (one || types(k, u).length > 1) return letters(u, n, log, today); /* 유형이 하나뿐인 단원은 배운 대문자 복습을 섞는다 */ const c = Math.round(n * .6); return shuf([...letters(u, c, log, today), ...letters('e1', n - c, log, today)]); }
   const take = (u, c) => { if (c <= 0) return; const ts = shuf(types(k, u)), pre = `${k}.${u}.`, free = new Set(); for (let j = 0; j < c; j++) { const id = ts[j % ts.length], pool = usable(id).filter(i => !free.has(i)), i = choose(pool, log, pre, 1, today)[0]; if (i === undefined) break; free.add(i); out.push({ id, seed: seedOf(i) }); } };
   if (k === 'yeonwoo') { if (one) take(units[0], n); else { const l = log.filter(x => x[1].startsWith('yeonwoo.e1.') && !x[6]).slice(-20), ok = l.length >= 20 && l.filter(x => x[4] === 0).length >= 16, a = Math.round(n * (ok ? .2 : .6)); take('e1', a); take('e2', n - a); } return shuf(out); }
   const story = c => { for (const i of choose(READ.map((_, i) => i).slice(), log, 'siwoo.e1.', c, '0')) types(k, 'e1').forEach(id => out.push({ id, seed: seedOf(i) })); };
