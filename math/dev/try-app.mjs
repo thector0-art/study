@@ -80,6 +80,6 @@ const after = await run(`JSON.stringify(['siwoo','yeonwoo','rinwoo'].map(k=>[__m
 adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'system', 'user_rotation', '1'); await wait(5000);
 await run(`document.querySelector('[data-go=yeonwoo]').click()`); await wait(1000); await run(`document.querySelector('#start').click()`); await wait(6000); await shot('portrait');
 say(await run('innerHeight>innerWidth&&document.documentElement.scrollWidth<=innerWidth'), '세로 화면');
-/* 공개 앱에는 열쇠 파일이 없는 것이 맞다 */
-const fail = [...new Set(errors)].filter(e => !/404.*\/key\.json$/.test(e)); say(!fail.length, '오류 ' + JSON.stringify(fail));
+/* 공개 앱에는 열쇠 파일이 없는 것이 맞다. zen은 위에서 시험 코드가 직접 불러 본 주소라서, 깃허브가 막아도 앱의 오류가 아니다 */
+const fail = [...new Set(errors)].filter(e => !/404.*\/key\.json$/.test(e) && !/api\.github\.com\/zen$/.test(e)); say(!fail.length, '오류 ' + JSON.stringify(fail));
 process.exit(bad ? 1 : 0);
