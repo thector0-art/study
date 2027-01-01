@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "삼남매 수학 공책",
-  "short_name": "수학 공책",
-  "description": "시우·연우·린우의 수학 풀이 앱",
+  "name": "비법노트",
+  "short_name": "비법노트",
+  "description": "시우·연우·린우의 수학·영어 공부 앱",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

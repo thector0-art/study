@@ -12,11 +12,15 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
@@ -26,7 +30,6 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
-import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -46,9 +49,11 @@ import androidx.webkit.WebViewAssetLoader;
 import org.json.JSONArray;
 
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 
-/** 앱 안에 들어 있는 게임(assets/www)을 보여 주는 화면. 바깥 웹사이트는 열지 않아요. */
+/** 앱 안에 들어 있는 화면(assets/www)을 보여 주는 화면. 바깥 웹사이트는 열지 않아요. */
 public class MainActivity extends ComponentActivity {
     private static final String HOST = WebViewAssetLoader.DEFAULT_DOMAIN;
     private static final String HOME = "https://" + HOST + "/index.html";
@@ -57,15 +62,17 @@ public class MainActivity extends ComponentActivity {
     private WebView web;
     private TextToSpeech tts;
     private volatile boolean ttsReady;
-    private PermissionRequest micRequest;
+    private SpeechRecognizer ear;
+    private String earId, earLang;          // 지금 듣는 번호와 말(en-US, ko-KR)
+    private boolean asking;                 // 마이크를 써도 되는지 묻는 창이 떠 있음
     private ValueCallback<Uri[]> fileCallback;
 
     private final ActivityResultLauncher<String> askMic =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), ok -> {
-                if (micRequest == null) return;
-                if (ok) micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                else micRequest.deny();
-                micRequest = null;
+                asking = false;
+                if (earId == null) return;
+                if (ok) hear();
+                else heard("error", Collections.singletonList("deny"));
             });
     private final ActivityResultLauncher<String> pickFile =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
@@ -163,6 +170,7 @@ public class MainActivity extends ComponentActivity {
         super.onPause();
         web.onPause();
         if (tts != null) tts.stop();
+        if (!asking) stopEar();
     }
 
     @Override
@@ -174,6 +182,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
+        stopEar();
         web.destroy();
         super.onDestroy();
     }
@@ -214,6 +223,93 @@ public class MainActivity extends ComponentActivity {
         tts = google ? new TextToSpeech(this, ready, GOOGLE_TTS) : new TextToSpeech(this, ready);
     }
 
+    /* ---------- 말로 답하기 ----------
+       아이 목소리가 밖으로 나가지 않게, 기기 안에서만 알아듣는 음성 인식(createOnDeviceSpeechRecognizer)만 써요.
+       보통 음성 인식(createSpeechRecognizer)은 목소리를 서버로 보낼 수 있어서 쓰지 않아요. */
+    private boolean canHear() {
+        return Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
+    }
+
+    private Intent earIntent() {
+        return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, earLang)
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+    }
+
+    private void heard(String kind, java.util.List<String> data) {
+        String id = earId;
+        if (id == null) return;
+        if (kind.equals("done") || kind.equals("error")) stopEar();
+        String code = "window.Mic&&Mic.from&&Mic.from('" + id + "','" + kind + "'," + new JSONArray(data) + ")";
+        runOnUiThread(() -> {
+            if (!isDestroyed()) web.evaluateJavascript(code, null);
+        });
+    }
+
+    private void stopEar() {
+        earId = null;
+        if (ear != null) ear.destroy();
+        ear = null;
+    }
+
+    private void hear() {
+        if (Build.VERSION.SDK_INT < 31 || !canHear()) {
+            heard("error", Collections.singletonList("fail"));
+            return;
+        }
+        if (ear != null) ear.destroy();
+        try {
+            ear = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+        } catch (UnsupportedOperationException e) {
+            heard("error", Collections.singletonList("fail"));
+            return;
+        }
+        final String mine = earId;
+        ear.setRecognitionListener(new RecognitionListener() {
+            private java.util.List<String> words(Bundle b) {
+                ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                return l == null ? new ArrayList<>() : l;
+            }
+            private boolean old() { return !mine.equals(earId); }
+            @Override public void onReadyForSpeech(Bundle b) { if (!old()) heard("ready", new ArrayList<>()); }
+            @Override public void onPartialResults(Bundle b) { if (!old() && !words(b).isEmpty()) heard("part", words(b)); }
+            @Override public void onResults(Bundle b) { if (!old()) heard("done", words(b)); }
+            @Override public void onError(int code) {
+                if (old()) return;
+                Log.w("AndroidApp", "음성 인식 오류 " + code);
+                String why = "none";
+                if (code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) why = "deny";
+                else if (code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) why = "fail";
+                else if (code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+                    why = "model";
+                    // 알아듣는 데 쓰는 파일을 받아요(목소리를 보내는 것이 아니에요)
+                    if (Build.VERSION.SDK_INT >= 33) getModel();
+                }
+                heard("error", Collections.singletonList(why));
+            }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float v) { }
+            @Override public void onBufferReceived(byte[] b) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onEvent(int t, Bundle b) { }
+        });
+        ear.startListening(earIntent());
+    }
+
+    @androidx.annotation.RequiresApi(33)
+    private void getModel() {
+        try {
+            SpeechRecognizer r = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            r.triggerModelDownload(earIntent());
+            web.postDelayed(r::destroy, 60000);
+        } catch (RuntimeException e) {
+            Log.w("AndroidApp", "음성 인식 파일 받기 오류 " + e);
+        }
+    }
+
     /* ---------- 웹 화면 ---------- */
     private class Client extends WebViewClient {
         private final WebViewAssetLoader loader;
@@ -246,20 +342,6 @@ public class MainActivity extends ComponentActivity {
     }
 
     private class Chrome extends WebChromeClient {
-        @Override
-        public void onPermissionRequest(PermissionRequest r) {
-            boolean mic = false;
-            for (String s : r.getResources()) mic |= PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(s);
-            if (!mic) {
-                r.deny();
-            } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            } else {
-                micRequest = r;
-                askMic.launch(Manifest.permission.RECORD_AUDIO);
-            }
-        }
-
         @Override
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
             if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -296,6 +378,23 @@ public class MainActivity extends ComponentActivity {
         public void stopSpeak() {
             if (ttsReady) tts.stop();
         }
+
+        @JavascriptInterface
+        public boolean micReady() { return canHear(); }
+
+        @JavascriptInterface
+        public void micStart(String id, String lang) {
+            runOnUiThread(() -> {
+                stopEar();
+                earId = id.replaceAll("[^0-9]", "");
+                earLang = lang.startsWith("ko") ? "ko-KR" : "en-US";
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) hear();
+                else { asking = true; askMic.launch(Manifest.permission.RECORD_AUDIO); }
+            });
+        }
+
+        @JavascriptInterface
+        public void micStop() { runOnUiThread(MainActivity.this::stopEar); }
 
         @JavascriptInterface
         public void saveFile(String name, String mime, String base64) {

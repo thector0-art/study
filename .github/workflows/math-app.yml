@@ -1,5 +1,5 @@
-# 수학 공책 앱(math/app/math.apk)을 가상 태블릿에서 시험하기. 직접 눌렀을 때만 돌아요.
-name: 수학 공책 앱 시험
+# 비법노트 앱(math/app/math.apk)을 가상 태블릿에서 시험하기. 직접 눌렀을 때만 돌아요.
+name: 비법노트 앱 시험
 on:
   workflow_dispatch:
 permissions:

@@ -1,0 +1,7 @@
+// 영어 자료 검사: 모든 유형과 자료가 만들어지는지, 보기가 겹치지 않는지, 말로 한 답을 알아듣는지, 60일 흉내. 'its'가 null인 것은 it's와 소리가 같아서 정상
+const E=require('../../english.js');let n=0;
+for(const id in E.INFO)for(const i of E.usable(id))for(let r=0;r<4;r++){const s=E.seedOf(i),p=E.make(id,s),q=E.make(id,s);if(JSON.stringify(p)!==JSON.stringify(q))throw id;const a=p.a;if(a.t==='pick'){if(new Set(a.opts).size!==a.opts.length||a.v<0||a.opts.length<3)console.log('opts',id,i,a.opts)}else{if(a.keys&&![...a.v].every(c=>a.keys.includes(c)))console.log('keys',id,i);}
+ const nm=a.names||a.opts;const sp=a.t==='word'?a.v:nm[a.v];const h=E.hear(a,[sp]);if(!h||(a.t==='pick'?h.v!==a.v:h.v.toLowerCase()!==a.v.toLowerCase()))console.log('hear',id,i,sp,h);n++}
+console.log('문제',n);
+// 여러 날 흉내
+for(const [k,c] of [['siwoo',10],['yeonwoo',5],['rinwoo',5]]){const log=[];const out=[];for(let d=0;d<60;d++){const dt='2027-'+String(1+(d/28|0)).padStart(2,0)+'-'+String(d%28+1).padStart(2,0);const l=E.list(k,E.KIDS[k].units.map(u=>u[0]),c,log,dt);if(l.length!==c)console.log('len',k,d,l.length);if(d<3||d==30)out.push(l.map(x=>x.id.split('.').slice(1).join('.')+':'+x.seed%1000).join(' '));for(const x of l)log.push([dt,x.id,x.seed,10,Math.random()<.85?0:1,[],0,9,30])}console.log(k+'\n '+out.join('\n '),'\n 마지막',E.list(k,E.KIDS[k].units.map(u=>u[0]),c,log,'2027-09-01').map(x=>x.id+':'+x.seed%1000).join(' '))}
