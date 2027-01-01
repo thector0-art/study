@@ -42,7 +42,7 @@ const BANK = {
   yeonwoo: {
     e1: {
       첫소리: i => { const [l, w, e, k] = ABC[i], end = l === 'x'; return { q: end ? '그림의 끝소리 글자를 골라 보세요.' : '그림의 첫소리 글자를 골라 보세요.', f: art(e) + `<p class="cap">${k}</p>`, hear: w, say: [end ? '그림의 끝소리 글자를 골라 보세요.' : '그림의 첫소리 글자를 골라 보세요.', en(w, .7)], a: pick(l, others(l, 2), 'num', { lang: 'en' }), s: [`${k}: <b>${w}</b>`], tell: ['이렇게 읽어요.', en(U(l)), en(w, .7)] }; },
-      소리그림: i => { const [l, w, e] = ABC[i], end = l === 'x', o = others(l, 2).map(abc), m = new Map([[w, l], ...o.map(x => [x[1], x[0]])]), a = pick(w, o.map(x => x[1]), 'fig', { lang: 'en' }), q = end ? '이 글자로 끝나는 그림을 골라 보세요.' : '이 글자로 시작하는 그림을 골라 보세요.'; return { q, f: big(l), hear: U(l), say: [q, en(U(l))], a: { ...a, names: a.opts, opts: a.opts.map(x => art(abc(m.get(x))[2])) }, s: [`<b>${l}</b>: ${w}`], tell: ['이렇게 읽어요.', en(U(l)), en(w, .7)] }; }
+      소리그림: i => { const [l, w, e] = ABC[i], end = l === 'x', o = others(l, 2).map(abc), m = new Map([[w, l], ...o.map(x => [x[1], x[0]])]), a = pick(w, o.map(x => x[1]), 'fig', { lang: 'en' }), q = end ? '위의 글자로 끝나는 그림을 골라 보세요.' : '위의 글자로 시작하는 그림을 골라 보세요.'; return { q, f: big(l), hear: U(l), say: [q, en(U(l))], a: { ...a, names: a.opts, opts: a.opts.map(x => art(abc(m.get(x))[2])) }, s: [`<b>${l}</b>: ${w}`], tell: ['이렇게 읽어요.', en(U(l)), en(w, .7)] }; }
     },
     e2: {
       그림낱말: i => { const [w, e, k, o] = CVC[i]; return { q: '그림에 맞는 낱말을 골라 보세요.', f: art(e) + `<p class="cap">${k}</p>`, a: pick(w, shuf(o).slice(0, 2), 'num', { lang: 'en' }), s: [`${k}: <b>${w}</b>`], tell: ['이렇게 읽어요.', en(w, .7)] }; },
@@ -56,7 +56,7 @@ const BANK = {
     e1: {
       듣기: i => { const l = U(ABC[i][0]); return { q: '소리를 듣고 글자를 골라 보세요.', hear: l, say: ['소리를 듣고 글자를 골라 보세요.', en(l)], a: pick(l, near(i, 2).map(U), 'num', { lang: 'en' }), s: [`<b>${l}</b>`], tell: ['이 글자예요.', en(l)] }; },
       같은글자: i => { const l = U(ABC[i][0]); return { q: '똑같은 글자를 찾아보세요.', f: big(l), hear: l, say: ['똑같은 글자를 찾아보세요.', en(l)], a: pick(l, near(i, 2).map(U), 'num', { lang: 'en' }), s: [`<b>${l}</b>`], tell: ['이 글자예요.', en(l)] }; },
-      찾아누르기: i => { const l = U(ABC[i][0]); return { q: '이 글자를 자판에서 찾아 눌러 보세요.', f: big(l), hear: l, say: ['이 글자를 자판에서 찾아 눌러 보세요.', en(l)], a: word(l, shuf([l, ...near(i, 5).map(U)])), s: [`<b>${l}</b>`], tell: ['이 글자예요.', en(l)] }; }
+      찾아누르기: i => { const l = U(ABC[i][0]); return { q: '위의 글자를 자판에서 찾아 눌러 보세요.', f: big(l), hear: l, say: ['위의 글자를 자판에서 찾아 눌러 보세요.', en(l)], a: word(l, shuf([l, ...near(i, 5).map(U)])), s: [`<b>${l}</b>`], tell: ['이 글자예요.', en(l)] }; }
     },
     e2: { 짝: i => { const l = ABC[i][0]; return { q: '작은 글자 짝을 찾아보세요.', f: big(U(l)), hear: U(l), say: ['작은 글자 짝을 찾아보세요.', en(U(l))], a: pick(l, near(i, 2), 'num', { lang: 'en' }), s: [`<b>${U(l)} ${l}</b>`], tell: ['이 글자예요.', en(U(l))] }; } },
     e3: { 첫글자: i => { const [l, w, e, k] = ABC[i], end = l === 'x', q = end ? '그림의 끝소리 글자를 골라 보세요.' : '그림의 첫소리 글자를 골라 보세요.'; return { q, f: art(e) + `<p class="cap">${k} ${w}</p>`, hear: w, say: [q, en(w, .7)], a: pick(U(l), others(l, 2).map(U), 'num', { lang: 'en' }), s: [`<b>${U(l)}</b>: ${w}`], tell: ['이 글자예요.', en(U(l)), en(w, .7)] }; } }
