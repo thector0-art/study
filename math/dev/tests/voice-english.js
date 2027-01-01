@@ -1,0 +1,6 @@
+// 연우, 린우 영어 문제의 우리말 가운데 목소리 파일이 없는 것을 찾는다. WRITE=1 이면 dev/voice.json 에 더한다(그다음 Actions "수학 공책 목소리"). 영어는 기기의 영어 목소리로 읽는다
+const fs=require('fs'),crypto=require('crypto'),path=require('path');const R=path.resolve(__dirname,'../..')+'/';const w=globalThis.window;globalThis.window=undefined;(0,eval)(fs.readFileSync(R+'say.js','utf8'));globalThis.window=w;const E=require(R+'english.js'),Say=globalThis.Say;
+const ix=JSON.parse(fs.readFileSync(R+'voice/index.json')),V=JSON.parse(fs.readFileSync(R+'dev/voice.json')),have=new Set(V.map(x=>x[0])),need=new Map();
+for(const id of Object.keys(E.INFO).filter(x=>!x.startsWith('siwoo')))for(const i of E.usable(id)){const p=E.make(id,77000+i);for(const t of [...(p.say||[p.q]),p.hint,...(p.tell||[])])if(!t.en)for(const c of Say.parts(t).flat())if(!ix[Say.key(c)])need.set(Say.key(c),c)}
+const add=[...need.values()].map(t=>[crypto.createHash('sha1').update(t).digest('hex').slice(0,10),t]).filter(x=>!have.has(x[0]));console.log('목소리 파일이 없는 말',need.size,[...need.values()]);
+if(process.env.WRITE&&add.length){let s=fs.readFileSync(R+'dev/voice.json','utf8').trimEnd();s=s.replace(/\s*\]$/,'')+','+add.map(x=>JSON.stringify(x)).join(',')+']';JSON.parse(s);fs.writeFileSync(R+'dev/voice.json',s)}
