@@ -12,3 +12,6 @@
 - voice-check.js: 읽을 말이 모두 목소리 파일에 있는지
 - voice-chunks.js, voice-index.js: 목소리 만들기(`math/README.md`의 목소리)
 - ship.sh: 공개 앱 만들기, 서명, 올리기, 가상 태블릿 시험 시작
+- english-data.js: 영어 자료와 문제 만들기, 말로 한 답 맞추기, 60일 흉내
+- english.js: 영어 화면, 자판과 가짜 마이크, 점수, 부모님 화면, 예전 기록 이어받기. `ONLY=l|p|m`, `PORT=`로 나누어 함께 돌릴 수 있다
+- voice-english.js: 영어 문제의 우리말 가운데 목소리 파일이 없는 것
