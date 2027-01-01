@@ -1,0 +1,8 @@
+*.jks
+*.keystore
+*.p12
+key.json
+*family*.apk
+mathbook-*.json
+*.unsigned.apk
+__pycache__/
