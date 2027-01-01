@@ -5,6 +5,7 @@
 - check-deep.js: 여러 단계 심화 유형의 답과 풀이 식 (다른 것 0이어야 함)
 - sim-repeat.js: 90일 흉내. 같은 문제 비율, 섞는 비율, 1·3·7일 복습 간격. app.js에서 REV~pickList 사이를 잘라 쓰므로 그 부분을 옮기면 같이 고칠 것
 - ui-score.js: 점수(30/15/0), 난이도 바뀜, 풀던 날 이어 가기, 설정 화면
+- shop.js: 린우 점수(30/15), 옛 기록과 산 물건이 그대로인지, 꾸미기 물건 사기와 함께 쓰기
 - sync-mock.js: 가짜 깃허브로 태블릿 세 대 기록 모으기, 토큰이 새지 않는지
 - family-key-mock.js: 가짜 열쇠로 저절로 연결, 끊기, 다시 연결
 - calendar.js, pin.js, offline.js, layout.js, sound.js: 달력, 비밀번호, 인터넷 없이, 화면 크기, 효과음. offline.js의 "저장된 파일 0"은 늘 나오는 글이고, 캐릭터 3명이 보이면 통과

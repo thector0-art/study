@@ -2,7 +2,7 @@
 
 2027-01-01에 playground 저장소의 `math/`(커밋 82a537b)에서 옮겨 왔어요.
 
-- 화면과 문제: `index.html`, `app.js`(화면), `problems.js`(문제), `net.js`(태블릿 기록 모으기), `scene.js`·`avatar.js`·`people.js`·`rides.js`(3D), `say.js`(읽어 주기), `voice/`(목소리 mp3)
+- 화면과 문제: `index.html`, `app.js`(화면), `problems.js`(문제), `net.js`(태블릿 기록 모으기), `scene.js`·`avatar.js`·`people.js`·`rides.js`·`toys.js`(3D), `say.js`(읽어 주기), `voice/`(목소리 mp3)
 - `app/math.apk`: 열쇠가 없는 공개용 앱 5판
 - `dev/`: 앱을 만들고 시험할 때만 쓰는 것. 앱 안에는 들어가지 않아요.
 
