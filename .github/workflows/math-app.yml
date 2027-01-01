@@ -1,4 +1,4 @@
-# 비법노트 앱(math/app/math.apk)을 가상 태블릿에서 시험하기. 직접 눌렀을 때만 돌아요.
+# 비법노트 앱을 가상 태블릿에서 시험하기. 직접 눌렀을 때만 돌아요.
 name: 비법노트 앱 시험
 on:
   workflow_dispatch:
@@ -11,6 +11,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      # 올려 둔 math.apk 대신 지금 소스로 만들어 임시 열쇠로 서명해요. 태블릿에 까는 앱은 진짜 열쇠로 따로 서명해요.
+      - name: 시험용 앱 만들기
+        run: |
+          pip install -q pillow
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          python3 -I math/dev/make-app.py 99 m0.apk && $B/zipalign -f -p 4 m0.apk m1.apk
+          keytool -genkeypair -keystore t.jks -storepass android -alias t -dname CN=test -keyalg RSA -validity 30
+          $B/apksigner sign --ks t.jks --ks-pass pass:android --out try.apk m1.apk
+          $B/aapt2 dump badging try.apk | grep -E "^package|application-label:|uses-permission"
       - name: 가상 기기 빠르게
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -24,4 +33,4 @@ jobs:
           profile: pixel_tablet
           disable-animations: true
           emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim
-          script: node math/dev/try-app.mjs math/app/math.apk shots
+          script: node math/dev/try-app.mjs try.apk shots
