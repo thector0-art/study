@@ -14,9 +14,9 @@ jobs:
       # 올려 둔 math.apk 대신 지금 소스로 만들어 임시 열쇠로 서명해요. 태블릿에 까는 앱은 진짜 열쇠로 따로 서명해요.
       - name: 시험용 앱 만들기
         run: |
-          pip install -q pillow
+          set -e; python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pillow
           B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-          python3 -I math/dev/make-app.py 99 m0.apk && $B/zipalign -f -p 4 m0.apk m1.apk
+          /tmp/v/bin/python3 -I math/dev/make-app.py 99 m0.apk; $B/zipalign -f -p 4 m0.apk m1.apk
           keytool -genkeypair -keystore t.jks -storepass android -alias t -dname CN=test -keyalg RSA -validity 30
           $B/apksigner sign --ks t.jks --ks-pass pass:android --out try.apk m1.apk
           $B/aapt2 dump badging try.apk | grep -E "^package|application-label:|uses-permission"
