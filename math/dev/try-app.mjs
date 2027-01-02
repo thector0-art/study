@@ -63,6 +63,13 @@ for (const k of ['siwoo', 'yeonwoo', 'rinwoo']) {
   if (k === 'yeonwoo') { await run(`(()=>{const s=__mb.st.kids.yeonwoo.day;s.i=s.list.length-1;__mb.solve('yeonwoo',s,1)})()`); await wait(2000); await answer(k, true); await wait(1000); await run(`document.querySelector('#nx').click()`); await wait(6000); await shot('rank'); say(await run(`document.querySelectorAll('#rank li').length`) === 3, '다 풀면 점수 순위'); await run(`__mb.st.kids.yeonwoo.day.i=2;__mb.save()`); }
   await run(`document.querySelector('.back').click()`); await wait(700); await run(`document.querySelector('.back').click()`); await wait(1500);
 }
+// 슈연린팜으로 하기: 한 문제를 풀어도 아이들 기록은 그대로, 슈연린팜에만 한 줄
+const kidsNow = () => run(`JSON.stringify(['siwoo','yeonwoo','rinwoo'].map(k=>({...__mb.st.kids[k],pic:0})))`), kids0 = await kidsNow();
+await run(`document.querySelector('.fm').click()`); await wait(800); for (let i = 0; i < 4; i++) { await run(`document.querySelector('[data-pn="0"]').click()`); await wait(200); } await wait(1000); await shot('farm');
+await run(`document.querySelector('[data-l=lv][data-w=s3]').click()`); await wait(300); await run(`document.querySelector('#lgo').click()`); await wait(5000); await shot('farm_solve'); const fmt = await run(`document.querySelector('.fmt').textContent`) || '';
+await run(`(()=>{window.FS={list:[{id:'siwoo.v6.부피',seed:991,max:10}],i:0,tries:0,wrong:[],sim:null,got:0,first:0,farm:1};__mb.solve('siwoo',FS);for(const d of String(__mb.make('siwoo.v6.부피',991,10).a.v))document.querySelector('[data-n="'+d+'"]').click();document.querySelector('#ok').click()})()`); await wait(1500); await run(`document.querySelector('#nx').click()`); await wait(1000);
+say(/심화$/.test(fmt) && await run(`__mb.st.kids.farm.log.length===1&&!!document.querySelector('.labend')`) && await kidsNow() === kids0, `슈연린팜으로 하기, 아이들 기록 그대로 (${fmt})`);
+for (let i = 0; i < 2; i++) { await run(`document.querySelector('.back').click()`); await wait(1000); }
 await run(`document.querySelector('.pg').click()`); await wait(800); for (let i = 0; i < 4; i++) { await run(`document.querySelector('[data-pn="0"]').click()`); await wait(200); } await wait(1000); await run(`document.querySelector('[data-v=set]').click()`); await wait(1200); await run(`document.querySelector('#out').click()`); await wait(3000);
 say(/mathbook-.*json/.test(adb('shell', 'find', '/sdcard/Download', '/sdcard/Documents', '-name', '*mathbook*').toString()), '기록 파일 저장 ' + adb('shell', 'find', '/sdcard/Download', '/sdcard/Documents', '-name', '*mathbook*').toString().trim());
 // 저장한 파일을 안드로이드 파일 고르기로 다시 가져와요
