@@ -779,6 +779,260 @@ w|watermelon|🍉|수박
 x|box|📦|상자
 y|yo-yo|🪀|요요
 z|zebra|🦓|얼룩말`.split('\n').map(l => l.split('|'));
-const D = { READ, WORD, GRAM, CVC, ABC };
+/* 시우 쉬운 영어(2027-01-02, 미국 3학년 안팎). 글 대신 문장 하나씩.
+   문장: 영어|뜻|틀린 뜻 둘|물음|정답|오답 셋|풀이 */
+const SENT = `Tom lost his hat on the bus this morning.|톰은 오늘 아침 버스에서 모자를 잃어버렸다.|톰은 오늘 아침 버스에서 모자를 찾았다.|톰은 어제저녁 버스에서 가방을 잃어버렸다.|What did Tom lose?|His hat|His bag|His bus ticket|His phone|lost his hat은 "모자를 잃어버렸다"예요.
+The cat is hiding under the bed because it is afraid of thunder.|고양이는 천둥이 무서워서 침대 밑에 숨어 있다.|고양이는 졸려서 침대 위에 누워 있다.|고양이는 개가 무서워서 문 뒤에 숨어 있다.|Why is the cat hiding?|It is afraid of thunder.|It wants to sleep all day.|It is hungry.|It is playing with a dog.|because 뒤에 까닭이 나와요. afraid of thunder는 "천둥을 무서워하는"이에요.
+Anna puts on her boots before she goes out in the snow.|애나는 눈 속으로 나가기 전에 장화를 신는다.|애나는 눈 속에 나갔다 와서 장화를 벗는다.|애나는 비가 오면 우산을 들고 나간다.|What does Anna do first?|She puts on her boots.|She goes out in the snow.|She makes a big snowman.|She takes a bath.|before는 "~하기 전에"예요. 장화를 먼저 신고 그다음에 나가요.
+My grandfather grows tomatoes and beans in his garden.|할아버지는 텃밭에서 토마토와 콩을 기르신다.|할아버지는 시장에서 토마토와 콩을 파신다.|할아버지는 텃밭에서 당근과 감자를 기르신다.|Where do the tomatoes grow?|In a garden|In a kitchen|At the big market|On a farm far away|in his garden은 "그의 텃밭에서"예요.
+The library closes at six, so we have to hurry.|도서관이 여섯 시에 닫으니 우리는 서둘러야 한다.|도서관이 여섯 시에 여니 우리는 기다려야 한다.|도서관이 오늘 닫아서 우리는 집에 있어야 한다.|Why do they have to hurry?|The library closes soon.|The library is very far from here.|It is raining.|They are late for school.|so 앞에 까닭이 있어요. 여섯 시에 닫아서 서두르는 거예요.
+Ben gave half of his sandwich to his little brother.|벤은 샌드위치 반쪽을 남동생에게 주었다.|벤은 남동생에게서 샌드위치 반쪽을 받았다.|벤은 샌드위치를 혼자 다 먹었다.|Who got half of the sandwich?|Ben's little brother|Ben's best friend at school|Ben's mother|Ben's dog|gave A to B는 "A를 B에게 주었다"예요.
+The baby birds opened their mouths when their mother came back.|어미가 돌아오자 아기 새들은 입을 벌렸다.|어미가 떠나자 아기 새들은 잠이 들었다.|아기 새들은 입을 벌리고 어미를 찾아 날아갔다.|When did the baby birds open their mouths?|When their mother came back|When the sun went down|When it started to rain hard|When they heard a cat|when은 "~할 때"예요. 어미가 돌아왔을 때 입을 벌렸어요.
+It was so cold that the lake turned to ice.|너무 추워서 호수가 얼음이 되었다.|날이 따뜻해서 호수의 얼음이 녹았다.|너무 추워서 우리는 호수에 가지 않았다.|What happened to the lake?|It froze.|It dried up in the hot sun.|It became warm.|It was full of fish.|so ~ that은 "너무 ~해서 ~했다"예요. turned to ice는 froze(얼었다)와 같은 뜻이에요.
+Lucy reads a book to her sister every night.|루시는 밤마다 여동생에게 책을 읽어 준다.|루시는 아침마다 여동생과 책을 산다.|루시의 여동생은 밤마다 혼자 책을 읽는다.|How often does Lucy read to her sister?|Every night|Once a week|Every morning before school|Only on Sundays|every night은 "밤마다"예요.
+The red kite flew higher than the blue one.|빨간 연이 파란 연보다 더 높이 날았다.|파란 연이 빨간 연보다 더 높이 날았다.|빨간 연과 파란 연이 똑같이 높이 날았다.|Which kite was lower?|The blue kite|The red kite|Both kites were the same.|The green kite|빨간 연이 더 높았으니 더 낮은 것은 파란 연이에요.
+Please turn off the light when you leave the room.|방에서 나갈 때 불을 꺼 주세요.|방에 들어올 때 불을 켜 주세요.|방에서 나갈 때 문을 닫아 주세요.|What should you do when you leave?|Turn off the light|Open all the windows|Close your book|Turn on the light|turn off는 "끄다", turn on은 "켜다"예요.
+Jack was tired, but he finished his homework.|잭은 피곤했지만 숙제를 끝냈다.|잭은 피곤해서 숙제를 끝내지 못했다.|잭은 숙제를 끝내서 기분이 좋았다.|Did Jack finish his homework?|Yes, he did.|No, he was too tired to do it.|No, he forgot.|No, he lost it.|but은 "하지만"이에요. 피곤했지만 숙제를 끝냈어요.
+The farmer wakes up early to feed his cows.|농부는 소에게 먹이를 주려고 일찍 일어난다.|농부는 소를 팔려고 일찍 일어난다.|농부는 소에게 먹이를 준 뒤 일찍 잔다.|Why does the farmer wake up early?|To feed his cows|To go to the city market|To catch a bus|To ride his horse|to feed는 "먹이를 주려고"예요.
+There are more apples than oranges in the basket.|바구니에는 오렌지보다 사과가 더 많다.|바구니에는 사과보다 오렌지가 더 많다.|바구니에는 사과와 오렌지가 똑같이 있다.|Which fruit are there fewer of?|Oranges|Apples|Bananas|They are the same.|사과가 더 많으니 더 적은 것은 오렌지예요.
+The children wore warm coats because the wind was strong.|바람이 세서 아이들은 따뜻한 외투를 입었다.|날이 더워서 아이들은 외투를 벗었다.|비가 많이 와서 아이들은 비옷을 입었다.|What was the weather like?|Windy|Hot and sunny|Very quiet|Warm and dry|the wind was strong은 "바람이 셌다"니까 Windy예요.
+Emma saved her money for three months to buy a bike.|에마는 자전거를 사려고 석 달 동안 돈을 모았다.|에마는 석 달 전에 산 자전거를 팔았다.|에마는 자전거를 사느라 사흘 만에 돈을 다 썼다.|What did Emma want?|A bike|A new pair of shoes|A pet|A trip to the sea|to buy a bike는 "자전거를 사려고"예요.
+After lunch, we washed the dishes and cleaned the table.|점심을 먹고 나서 우리는 설거지를 하고 식탁을 닦았다.|점심을 먹기 전에 우리는 손을 씻고 식탁을 닦았다.|점심을 먹고 나서 우리는 밖에 나가 놀았다.|When did they wash the dishes?|After lunch|Before lunch|After dinner|Early in the morning|after lunch는 "점심을 먹고 나서"예요.
+The little boat moved slowly across the quiet lake.|작은 배가 고요한 호수를 천천히 건너갔다.|작은 배가 거친 바다를 빠르게 건너갔다.|큰 배가 고요한 호수에 멈추어 있었다.|How did the boat move?|Slowly|Very fast|In a big circle|It did not move.|slowly는 "천천히"예요.
+Mr. Lee forgot his umbrella, so he got wet in the rain.|이 선생님은 우산을 깜빡해서 비에 젖었다.|이 선생님은 우산이 있어서 비에 젖지 않았다.|이 선생님은 비가 와서 집에 머물렀다.|Why did Mr. Lee get wet?|He did not have an umbrella.|He fell into a deep river.|He washed his car.|He went swimming.|forgot은 forget(잊다)의 지난 일 모양이에요. 우산이 없어서 젖었어요.
+Mia's dog can open the door with its nose.|미아의 개는 코로 문을 열 수 있다.|미아의 개는 발로 문을 닫을 수 있다.|미아는 개를 위해 문을 열어 준다.|What does the dog use to open the door?|Its nose|Its tail|Its front feet|Its teeth|with its nose는 "코로"예요.
+We could not see the moon last night because of the clouds.|어젯밤에는 구름 때문에 달을 볼 수 없었다.|어젯밤에는 구름이 없어서 달이 잘 보였다.|어젯밤에는 비 때문에 밖에 나갈 수 없었다.|What was in front of the moon?|Clouds|A tall building|A plane|Many birds|because of the clouds는 "구름 때문에"예요.
+The boy who is holding the ball is my cousin.|공을 들고 있는 소년은 내 사촌이다.|내 사촌은 소년에게 공을 던졌다.|공을 들고 있는 소년은 내 친구이다.|Who is holding the ball?|The speaker's cousin|The speaker's teacher|The speaker|The speaker's little sister|who is holding the ball이 the boy를 설명해요. 그 소년이 내 사촌이에요.
+Sam wanted to play outside, but it was raining.|샘은 밖에서 놀고 싶었지만 비가 오고 있었다.|샘은 비가 오고 있었지만 밖에 나가서 놀았다.|샘은 비가 와서 밖에서 놀기 싫었다.|What did Sam want to do?|Play outside|Stay at home and read|Watch the rain|Go to bed|wanted to play outside는 "밖에서 놀고 싶었다"예요.
+The store sells fresh bread, but it does not sell milk.|그 가게는 갓 구운 빵은 팔지만 우유는 팔지 않는다.|그 가게는 우유는 팔지만 빵은 팔지 않는다.|그 가게는 갓 구운 빵과 우유를 모두 팔고 있다.|What can you buy at the store?|Bread|Milk|Bread and milk|Milk and cheese|does not sell milk는 "우유는 팔지 않는다"예요. 빵만 살 수 있어요.
+Dad cut the pizza into eight pieces, and we ate all of them.|아빠가 피자를 여덟 조각으로 잘랐고 우리는 모두 먹었다.|아빠가 피자 여덟 판을 샀고 우리는 조금 먹었다.|아빠가 피자를 여덟 조각으로 잘랐고 우리는 한 조각을 남겼다.|How many pieces were left?|None|One|Four|All eight of them|ate all of them은 "모두 먹었다"니까 남은 것이 없어요.
+The turtle is slow on land, but it swims very fast.|거북은 땅에서는 느리지만 헤엄은 아주 빠르다.|거북은 땅에서도 물에서도 느리다.|거북은 땅에서는 빠르지만 헤엄은 못 친다.|Where is the turtle fast?|In the water|On the land|In the tall grass|Up in a tree|swims very fast는 "아주 빨리 헤엄친다"니까 물속에서 빨라요.
+Nina looked in every room, but she could not find her shoes.|니나는 모든 방을 살펴보았지만 신발을 찾을 수 없었다.|니나는 모든 방을 살펴보고 나서 신발을 찾을 수 있었다.|니나는 모든 방을 청소하고 신발을 신었다.|What was Nina looking for?|Her shoes|Her room key|Her cat|Her sister|find her shoes는 "신발을 찾다"예요.
+The teacher smiled when she saw our picture on the wall.|선생님은 벽에 걸린 우리 그림을 보고 미소를 지으셨다.|선생님은 우리 그림을 벽에 거셨다.|선생님은 벽에 우리가 낙서한 것을 보고 화를 내셨다.|How did the teacher feel?|Happy|Angry|Very sleepy|Afraid|smiled는 "미소를 지었다"니까 기분이 좋은 거예요.
+If you are thirsty, there is cold water in the kitchen.|목이 마르면 부엌에 차가운 물이 있다.|배가 고프면 부엌에 따뜻한 빵이 있다.|목이 마르면 밖에 나가서 물을 사야 한다.|Who needs the water?|Someone who is thirsty|Someone who is very sleepy|Someone who is cold|Someone who is late|thirsty는 "목마른"이에요. if는 "~라면"이에요.
+The train was late, so we waited for twenty minutes.|기차가 늦어서 우리는 이십 분 동안 기다렸다.|우리가 늦어서 기차를 놓쳤다.|기차가 일찍 와서 우리는 이십 분 먼저 도착했다.|Why did they wait?|The train was late.|They came on the wrong day.|They lost a bag.|The train was full.|so 앞에 까닭이 있어요. 기차가 늦어서 기다린 거예요.
+Leo practices the piano for an hour every day after school.|리오는 날마다 학교가 끝난 뒤 한 시간씩 피아노를 연습한다.|리오는 날마다 학교에 가기 전에 피아노를 연습한다.|리오는 일주일에 한 번 학교가 끝난 뒤 피아노를 배운다.|How long does Leo practice each day?|One hour|Ten minutes|The whole afternoon|Two hours|for an hour는 "한 시간 동안"이에요.
+The old man told us a funny story about a talking fish.|할아버지는 우리에게 말하는 물고기의 웃긴 이야기를 해 주셨다.|할아버지는 우리에게 물고기 잡는 법을 가르쳐 주셨다.|우리는 할아버지께 말하는 물고기의 슬픈 이야기를 해 드렸다.|What was special about the fish?|It could talk.|It was as big as a house.|It could fly.|It was made of gold.|a talking fish는 "말하는 물고기"예요.
+Kate is the tallest girl in her class.|케이트는 반에서 키가 가장 큰 여자아이다.|케이트는 반에서 키가 가장 작은 여자아이다.|케이트는 반에서 달리기가 가장 빠르다.|Which one is true?|No girl in the class is taller than Kate.|Two girls are taller than Kate.|Kate is short.|Kate is the oldest girl.|the tallest는 "가장 키가 큰"이에요. 더 큰 여자아이는 없어요.
+Bees visit flowers to get food, and they make honey from it.|벌은 먹이를 얻으려고 꽃을 찾아가고, 그것으로 꿀을 만든다.|벌은 꿀을 먹으려고 꽃 속에 집을 짓는다.|벌은 먹이를 얻으려고 나무를 찾아가고, 꽃은 피해 다닌다.|Why do bees visit flowers?|To get food|To sleep at night|To hide from birds|To find water to drink|to get food는 "먹이를 얻으려고"예요.
+The bridge was broken, so the bus took another road.|다리가 부서져서 버스는 다른 길로 갔다.|버스가 고장 나서 사람들은 다리를 걸어서 건넜다.|다리를 다 고쳐서 버스가 다리를 건넜다.|What did the bus do?|It went a different way.|It went over the bridge.|It stopped and waited all day.|It went back home.|took another road는 "다른 길로 갔다"예요.
+I called Jenny twice, but nobody answered the phone.|나는 제니에게 두 번 전화했지만 아무도 받지 않았다.|제니가 나에게 두 번 전화했지만 나는 받지 않았다.|나는 제니에게 전화해서 오래 이야기했다.|How many times did the speaker call?|Two times|One time|Three times|No one knows.|twice는 "두 번"이에요.
+The rabbit ran into its hole when it heard the dog.|토끼는 개 소리를 듣고 굴속으로 뛰어 들어갔다.|토끼는 개를 보려고 굴에서 뛰어나왔다.|개는 토끼 소리를 듣고 굴속으로 따라 들어갔다.|Why did the rabbit run?|It heard the dog.|It wanted to find a carrot.|It was cold.|It saw its friend.|when it heard the dog은 "개 소리를 들었을 때"예요.
+My sister likes to draw, and I like to build things.|언니는 그리기를 좋아하고 나는 만들기를 좋아한다.|언니와 나는 둘 다 그리기를 좋아한다.|언니는 만들기를 좋아하고 나는 그리기를 좋아한다.|What does the speaker like to do?|Build things|Draw pictures|Sing and dance|Read books|말하는 사람은 I예요. I like to build things라고 했어요.
+The soup was too hot to eat, so Paul waited a little.|수프가 너무 뜨거워서 폴은 조금 기다렸다.|수프가 식어서 폴은 다시 데웠다.|수프가 너무 매워서 폴은 먹지 않았다.|What was wrong with the soup?|It was too hot.|It was cold.|It had too much salt in it.|It was all gone.|too hot to eat은 "너무 뜨거워서 먹을 수 없는"이에요.
+We planted ten seeds, but only six of them grew.|우리는 씨앗 열 개를 심었지만 여섯 개만 자랐다.|우리는 씨앗 여섯 개를 심었고 모두 자랐다.|우리는 씨앗 열 개를 심었고 열 개가 모두 자랐다.|How many seeds did not grow?|Four|Six|Ten|Sixteen|열 개 가운데 여섯 개만 자랐으니 자라지 않은 것은 네 개예요.
+The firefighter carried the child down the ladder.|소방관은 아이를 안고 사다리를 내려왔다.|소방관은 아이에게 사다리를 가져다주었다.|아이는 혼자서 사다리를 올라갔다.|Who helped the child?|A firefighter|A doctor|A police officer|The child's father|firefighter는 "소방관", carried는 "안고 옮겼다"예요.
+Do not touch the wall because the paint is still wet.|페인트가 아직 마르지 않았으니 벽을 만지지 마세요.|페인트가 다 말랐으니 벽을 만져도 돼요.|벽이 아직 더러우니 페인트를 한 번 더 칠하세요.|Why should you not touch the wall?|The paint is not dry.|The wall is very hot.|The wall is old and may fall.|The wall is cold.|still wet은 "아직 젖은"이니까 마르지 않았다는 뜻이에요.
+Our team lost the game, but we had a lot of fun.|우리 팀은 경기에 졌지만 아주 재미있었다.|우리 팀은 경기에 이겨서 아주 기뻤다.|우리 팀은 경기에 져서 모두 울었다.|Which one is true?|They had fun.|They won the game.|They did not play the game.|They were angry.|lost the game은 "졌다"지만, but 뒤에 재미있었다고 나와요.
+Grandma knits a new scarf for me every winter.|할머니는 겨울마다 나에게 새 목도리를 떠 주신다.|할머니는 여름마다 나에게 새 모자를 사 주신다.|나는 겨울마다 할머니께 목도리를 선물한다.|Who makes the scarf?|Grandma|The speaker|The speaker's mother|A shop worker|knits는 "뜨개질하다"예요. 할머니가 만들어 주세요.
+The moon looks small because it is very far away.|달은 아주 멀리 있어서 작아 보인다.|달은 가까이 있어서 크게 보인다.|달은 아주 작아서 잘 보이지 않는다.|Why does the moon look small?|It is far away.|It is smaller than a house.|It is behind the sun.|It is dark.|because 뒤에 까닭이 나와요. far away는 "멀리"예요.
+Peter shared his crayons with the new student.|피터는 새로 온 학생과 크레용을 나누어 썼다.|피터는 새로 온 학생의 크레용을 가져갔다.|새로 온 학생은 피터에게 크레용을 사 주었다.|What kind of boy is Peter?|Kind|Lazy|Angry|Always sleepy|share는 "나누어 쓰다"예요. 친절한 아이라는 것을 알 수 있어요.
+The museum is free on the first Sunday of every month.|그 박물관은 달마다 첫째 일요일에 무료이다.|그 박물관은 일요일마다 문을 닫는다.|그 박물관은 달마다 첫째 월요일에 무료이다.|When can you visit without paying?|On the first Sunday of the month|Every day of the week|Every Saturday|On the last day of the year|free는 여기서 "무료인"이라는 뜻이에요.
+A spider has eight legs, but an ant has only six.|거미는 다리가 여덟 개지만 개미는 여섯 개뿐이다.|거미와 개미는 다리가 여덟 개씩이다.|개미는 다리가 여덟 개지만 거미는 여섯 개뿐이다.|Which animal has more legs?|The spider|The ant|They have the same number.|The bird|거미는 여덟 개, 개미는 여섯 개라서 거미가 더 많아요.
+The music was so loud that I could not hear my mom.|음악 소리가 너무 커서 엄마 말씀이 들리지 않았다.|음악 소리가 작아서 엄마 말씀이 잘 들렸다.|엄마 목소리가 너무 커서 음악을 들을 수 없었다.|Why couldn't the speaker hear Mom?|The music was loud.|Mom was far away in the city.|Mom was asleep.|The door was closed.|so loud that은 "너무 시끄러워서 ~했다"예요.
+Amy has lived in this town since she was five.|에이미는 다섯 살 때부터 이 마을에 살고 있다.|에이미는 다섯 살 때 이 마을을 떠났다.|에이미는 이 마을에 살기 시작한 지 닷새가 되었다.|When did Amy start to live in the town?|When she was five|Five days ago|When she was a little baby|Last year|since는 "~부터 지금까지"예요.
+The bear sleeps all winter and wakes up in spring.|곰은 겨우내 자고 봄에 깨어난다.|곰은 봄에 잠들어 겨울에 깨어난다.|곰은 겨울에 먹이를 찾아다닌다.|When does the bear wake up?|In spring|In the middle of winter|In fall|In summer|wakes up in spring은 "봄에 깨어난다"예요.
+You can borrow my pencil if you give it back today.|오늘 돌려준다면 내 연필을 빌려 가도 된다.|내 연필은 네가 가져도 된다.|내일 돌려준다면 내 연필을 빌려 가도 된다.|What must you do with the pencil?|Return it today|Keep it at home|Buy a new one tomorrow|Break it|give it back은 "돌려주다"로, return과 같은 뜻이에요.
+The puppy is too small to jump onto the sofa.|강아지는 너무 작아서 소파 위로 뛰어오르지 못한다.|강아지는 작지만 소파 위로 잘 뛰어오른다.|강아지는 너무 커서 소파 밑으로 들어가지 못한다.|What can't the puppy do?|Jump onto the sofa|Eat its food|Run in the yard with kids|Sleep on the floor|too small to jump는 "너무 작아서 뛰어오르지 못하는"이에요.
+Chris left his lunch on the table, so his dad brought it to school.|크리스가 식탁에 점심을 두고 가서 아빠가 학교로 가져다주셨다.|크리스는 아빠의 점심을 회사로 가져다드렸다.|크리스가 학교에 점심을 두고 와서 아빠가 집으로 가져오셨다.|Who brought the lunch to school?|Chris's dad|Chris|Chris's teacher|A friend from his class|left는 "두고 갔다"예요. 아빠가 가져다주셨어요.
+Penguins are birds, but they cannot fly.|펭귄은 새지만 날지 못한다.|펭귄은 새가 아니라서 날지 못한다.|펭귄은 새이고 멀리 날 수 있다.|Which one is true about penguins?|They are birds.|They can fly high in the sky.|They are fish.|They cannot swim.|Penguins are birds라고 했어요. 다만 날지는 못해요.
+The girl in the yellow dress sang the last song.|노란 원피스를 입은 여자아이가 마지막 노래를 불렀다.|노란 원피스를 입은 여자아이가 첫 노래를 불렀다.|여자아이는 마지막에 노란 원피스로 갈아입었다.|What color was the singer's dress?|Yellow|Blue|White and red|Green|in the yellow dress는 "노란 원피스를 입은"이에요.
+We walked for two hours before we reached the top of the hill.|우리는 두 시간을 걸어서 언덕 꼭대기에 닿았다.|우리는 언덕 꼭대기에서 두 시간 동안 쉬었다.|우리는 두 시간 만에 언덕에서 내려왔다.|How long did they walk?|Two hours|Two days|Half an hour|The whole night|for two hours는 "두 시간 동안", reached the top은 "꼭대기에 닿았다"예요.
+Jay was nervous because it was his first day at school.|제이는 학교에 가는 첫날이라 떨렸다.|제이는 학교에 가는 마지막 날이라 슬펐다.|제이는 학교에 처음 가서 신이 났다.|How did Jay feel?|Nervous|Bored|Angry|Very sleepy|nervous는 "떨리는, 긴장한"이에요.
+The fox waited until the farmer fell asleep.|여우는 농부가 잠들 때까지 기다렸다.|여우는 농부가 깨어날 때까지 잤다.|농부는 여우가 잠들 때까지 기다렸다.|What was the fox waiting for?|The farmer to sleep|The sun to come up|The rain to stop|The farmer to bring some food|until은 "~할 때까지", fell asleep은 "잠들었다"예요.
+Instead of taking the bus, Dana rode her bike to school.|다나는 버스를 타는 대신 자전거를 타고 학교에 갔다.|다나는 자전거를 타는 대신 버스를 타고 학교에 갔다.|다나는 버스를 타고 가서 자전거를 샀다.|How did Dana go to school?|By bike|By bus|On foot|In her father's car|instead of는 "~하는 대신"이에요. 버스는 타지 않았어요.
+My brother broke the cup, but he told the truth.|동생은 컵을 깼지만 사실대로 말했다.|동생은 컵을 깨고 거짓말을 했다.|동생은 깨진 컵을 새것처럼 고쳤다.|What did the brother do after he broke the cup?|He told the truth.|He hid it under his bed.|He told a lie.|He ran away.|told the truth는 "사실대로 말했다"예요.
+Plants need water and light to grow.|식물이 자라려면 물과 빛이 필요하다.|식물은 물이 없어도 잘 자란다.|식물은 어두운 곳에서 더 빨리 자란다.|What do plants need?|Water and light|Only water|Sand and wind|Milk and a lot of sugar|need는 "필요하다", to grow는 "자라려면"이에요.
+The kids built a tent with two chairs and a blanket.|아이들은 의자 두 개와 담요로 텐트를 만들었다.|아이들은 텐트 안에 의자 두 개를 놓았다.|아이들은 텐트 안에서 담요 두 장을 덮고 잠들었다.|What did the kids make?|A tent|A chair|A warm blanket|A wooden table|built a tent는 "텐트를 만들었다"예요. 의자와 담요는 재료예요.
+Turn left at the bank, and you will see the post office.|은행에서 왼쪽으로 돌면 우체국이 보일 거예요.|우체국에서 왼쪽으로 돌면 은행이 보일 거예요.|은행에서 오른쪽으로 돌면 우체국이 보일 거예요.|Where should you turn?|At the bank|At the post office|At the school gate|At the bus stop|turn left at the bank는 "은행에서 왼쪽으로 도세요"예요.
+Whales live in the sea, but they come up to breathe.|고래는 바다에 살지만 숨을 쉬러 올라온다.|고래는 바다에 살아서 숨을 쉬지 않는다.|고래는 땅에 살지만 바다에서 먹이를 찾는다.|Why do whales come up?|To breathe|To look for food on land|To sleep|To get warm|to breathe는 "숨을 쉬려고"예요.
+Alice is older than Beth, but Beth is taller.|앨리스가 베스보다 나이가 많지만 키는 베스가 더 크다.|베스가 앨리스보다 나이가 많지만 키는 앨리스가 더 크다.|앨리스가 베스보다 나이도 많고 키도 크다.|Who is younger?|Beth|Alice|They are the same age.|No one knows.|앨리스가 나이가 더 많으니 더 어린 사람은 베스예요.
+I was about to go to bed when the phone rang.|막 자려고 하는데 전화가 울렸다.|전화가 울려서 잠에서 깼다.|전화를 끊고 나서 바로 잤다.|What was the speaker going to do?|Go to bed|Call a friend|Eat dinner|Buy a new phone|was about to는 "막 ~하려고 했다"예요.
+The shop was closed, so we could not buy any ice cream.|가게가 닫혀서 아이스크림을 살 수 없었다.|가게가 열려서 아이스크림을 많이 샀다.|아이스크림이 다 팔려서 가게가 문을 닫았다.|Did they buy ice cream?|No, the shop was closed.|No, they had no money with them.|Yes, they bought one.|Yes, they bought many.|could not buy는 "살 수 없었다"예요. 까닭은 so 앞에 있어요.
+Henry never eats fish because he does not like the smell.|헨리는 냄새가 싫어서 생선을 전혀 먹지 않는다.|헨리는 냄새는 싫어하지만 생선을 자주 먹는다.|헨리는 맛있는 냄새가 나는 생선을 좋아한다.|How often does Henry eat fish?|Never|Every day|Sometimes|Once every two weeks|never는 "전혀 ~하지 않는다"예요.
+The leaves turn red and yellow before they fall.|나뭇잎은 떨어지기 전에 빨갛고 노랗게 바뀐다.|나뭇잎은 떨어진 뒤에 초록색으로 바뀐다.|빨간 나뭇잎이 노란 나뭇잎보다 먼저 떨어진다.|What happens first?|The leaves change color.|The leaves fall to the ground.|The tree dies.|The snow falls.|before they fall은 "떨어지기 전에"예요. 색이 먼저 바뀌어요.
+Both of my brothers can swim, but I can't.|형은 둘 다 수영을 할 수 있지만 나는 못 한다.|형 한 명만 수영을 할 수 있다.|나는 수영을 할 수 있지만 형은 둘 다 못 한다.|Who can't swim?|The speaker|One of the brothers|Both of the brothers|Everyone in the family|말하는 사람이 I can't라고 했어요. both는 "둘 다"예요.
+The clock on the wall is ten minutes fast.|벽에 걸린 시계는 십 분 빠르다.|벽에 걸린 시계는 십 분 느리다.|벽에 걸린 시계는 십 분 전에 멈추었다.|The clock says 3:10. What is the real time?|3:00|3:20|3:10|2:10|십 분 빠른 시계가 3시 10분이면 진짜 시각은 3시예요.
+Sara picked up the trash and put it in the bin.|세라는 쓰레기를 주워서 쓰레기통에 넣었다.|세라는 쓰레기통을 비우고 방을 쓸었다.|세라는 쓰레기를 땅에 버렸다.|Where is the trash now?|In the bin|On the ground|In Sara's pocket|On the kitchen table|picked up은 "주웠다", put it in the bin은 "쓰레기통에 넣었다"예요.
+The boys were quiet so that the baby could sleep.|남자아이들은 아기가 잘 수 있도록 조용히 했다.|남자아이들이 시끄러워서 아기가 깼다.|아기가 조용히 잠들어서 남자아이들도 함께 잤다.|Why were the boys quiet?|To let the baby sleep|To hear the radio|They were very sad.|They were playing hide and seek.|so that은 "~할 수 있도록"이에요.
+Almost everyone in my class has a pet, but I don't have one.|우리 반은 거의 모두 반려동물이 있지만 나는 없다.|우리 반에서 나만 반려동물이 있다.|우리 반은 거의 모두 반려동물이 없지만 나는 있다.|Does the speaker have a pet?|No|Yes, a dog|Yes, one small cat|Yes, two birds|I don't have one의 one은 a pet을 말해요. 말하는 사람은 없어요.
+Wash your hands before you touch the food.|음식을 만지기 전에 손을 씻어라.|음식을 만진 뒤에 손을 씻어라.|음식을 먹기 전에 그릇을 씻어라.|What should you do first?|Wash your hands|Touch the food|Eat all of the food|Wash the food|before는 "~하기 전에"니까 손을 먼저 씻어요.
+The squirrel hides nuts in the ground and eats them in winter.|다람쥐는 땅속에 견과를 숨겨 두고 겨울에 먹는다.|다람쥐는 겨울에 땅을 파고 들어가 잔다.|다람쥐는 나무 위에 견과를 숨겨 두고 여름에 먹는다.|What does the squirrel do with the nuts?|It saves them for winter.|It gives them to other animals.|It sells them.|It throws them away.|땅에 숨겨 두었다가 겨울에 먹으니, 겨울을 위해 모아 두는 거예요.
+Nobody knew the answer except Julie.|줄리 말고는 아무도 답을 몰랐다.|줄리만 답을 몰랐다.|줄리를 포함해 모두 답을 몰랐다.|Who knew the answer?|Only Julie|Everyone in the room|Nobody at all|Everyone but Julie|except는 "~ 말고는"이에요. 줄리만 알았어요.
+The plane will land in ten minutes, so please sit down.|비행기가 십 분 뒤에 내리니 자리에 앉아 주세요.|비행기가 십 분 뒤에 뜨니 서둘러 타 주세요.|비행기가 십 분 전에 내렸으니 일어나 주세요.|Where are these people?|On a plane|At a bus stop|In a movie theater|At the swimming pool|비행기가 곧 내리니 앉으라고 했어요. 그러니 비행기 안이에요.
+Olivia felt better after she drank some warm tea.|올리비아는 따뜻한 차를 마시고 나서 나아졌다.|올리비아는 차가운 차를 마시고 배가 아팠다.|올리비아는 나아진 뒤에 차를 마시러 갔다.|What helped Olivia?|Warm tea|Cold juice|A long walk outside|Some medicine|felt better는 "나아졌다"예요. 따뜻한 차를 마신 뒤에 나아졌어요.
+The road was covered with snow, so Dad drove slowly.|길이 눈으로 덮여서 아빠는 천천히 운전하셨다.|길이 말라서 아빠는 빨리 운전하셨다.|길에 눈이 많이 쌓여서 아빠는 눈을 치우셨다.|Why did Dad drive slowly?|There was snow on the road.|There were too many cars.|He was lost.|He was very tired from work.|covered with snow는 "눈으로 덮인"이에요.
+My watch stopped, so I did not know what time it was.|시계가 멈추어서 몇 시인지 알지 못했다.|시계를 보고 늦은 것을 알았다.|시계를 잃어버려서 시간을 물어보았다.|What was the problem?|The watch did not work.|The watch was too big.|The speaker lost the watch.|The speaker could not read.|stopped는 "멈추었다"니까 시계가 움직이지 않은 거예요.
+Frogs begin their lives in water and later move to land.|개구리는 물에서 삶을 시작해 나중에 땅으로 옮겨 간다.|개구리는 땅에서 태어나 물로 들어간다.|개구리는 땅에서 삶을 시작해 나중에 물로 옮겨 간다.|Where do young frogs live?|In water|On land|In trees|Under the snow|begin their lives in water는 "물에서 삶을 시작한다"예요.
+Dan threw the ball over the fence by mistake.|댄은 실수로 공을 울타리 너머로 던졌다.|댄은 일부러 공을 울타리 너머로 던졌다.|댄은 울타리를 넘어가 공을 주워 왔다.|Did Dan want the ball to go over the fence?|No, it was a mistake.|Yes, he wanted it to.|Yes, it was part of the game.|No, he hit it with a bat.|by mistake는 "실수로"예요.
+The more you practice, the better you will play.|연습을 많이 할수록 더 잘하게 된다.|연습을 많이 하면 금방 지친다.|잘하는 사람은 연습을 하지 않아도 된다.|How can you play better?|By practicing more|By sleeping more|By buying a new ball|By watching television|the more ~, the better는 "더 많이 ~할수록 더 잘"이에요.
+Ella wrote a letter to her aunt, who lives in Canada.|엘라는 캐나다에 사는 이모에게 편지를 썼다.|엘라는 캐나다에서 이모의 편지를 받았다.|엘라는 이모와 함께 캐나다에 산다.|Who lives in Canada?|Ella's aunt|Ella|Ella's best friend|Ella and her aunt|who lives in Canada가 her aunt를 설명해요.
+The movie was boring, and some people fell asleep.|영화가 지루해서 몇몇 사람은 잠이 들었다.|영화가 재미있어서 아무도 자지 않았다.|영화가 슬퍼서 몇몇 사람은 울었다.|What was the movie like?|Not interesting|Very funny|Exciting from start to end|Too short|boring은 "지루한"이니까 재미있지 않다는 뜻이에요.
+A small mouse helped the lion by cutting the rope.|작은 쥐가 밧줄을 끊어서 사자를 도왔다.|사자가 밧줄을 끊어서 작은 쥐를 도왔다.|작은 쥐가 밧줄로 사자를 묶었다.|How did the mouse help?|It cut the rope.|It called other lions.|It brought food and water.|It opened a door.|by cutting the rope는 "밧줄을 끊어서"예요.
+We must be careful because the floor is wet.|바닥이 젖었으니 우리는 조심해야 한다.|바닥이 말랐으니 우리는 뛰어도 된다.|바닥이 더러우니 우리는 청소해야 한다.|What could happen on the floor?|Someone could slip.|Someone could get very hungry.|The floor could sing.|The lights could go out.|젖은 바닥에서는 미끄러질 수 있어요. slip은 "미끄러지다"예요.
+Jim didn't see the sign, so he went the wrong way.|짐은 표지판을 보지 못해서 길을 잘못 들었다.|짐은 표지판을 보고 길을 찾았다.|짐은 길을 잘못 들어서 표지판을 보지 못했다.|What did Jim not see?|The sign|The car behind him|The bridge|The river|didn't see the sign은 "표지판을 보지 못했다"예요.
+The flowers smell sweet, so many butterflies come to them.|꽃에서 달콤한 냄새가 나서 나비가 많이 찾아온다.|꽃에서 나쁜 냄새가 나서 나비가 오지 않는다.|나비가 많이 와서 꽃이 달콤한 냄새를 낸다.|Why do the butterflies come?|The flowers smell good.|The flowers are very tall.|It is warm there.|They are lost.|smell sweet는 "달콤한 냄새가 나다"예요.
+Grace can speak three languages, and she is learning another one.|그레이스는 세 언어를 말할 수 있고 하나를 더 배우고 있다.|그레이스는 세 언어를 배웠지만 모두 잊었다.|그레이스는 네 언어를 말할 수 있고 하나를 가르치고 있다.|How many languages does Grace speak now?|Three|Four|One|None of them well|can speak three languages라고 했어요. 하나는 아직 배우는 중이에요.
+The box looked heavy, but it was empty.|상자는 무거워 보였지만 비어 있었다.|상자는 가벼워 보였지만 무거웠다.|상자는 무거워서 아무도 들지 못했다.|What was in the box?|Nothing|Heavy rocks|Old books and toys|A cat|empty는 "비어 있는"이에요. 안에 아무것도 없었어요.
+Snow began to fall while we were waiting for the bus.|버스를 기다리는 동안 눈이 내리기 시작했다.|버스에서 내리자 눈이 그쳤다.|눈이 내리는 동안 버스가 오기 시작했다.|What were they doing when the snow began?|Waiting for the bus|Riding on the bus|Making a snowman|Sleeping at home|while은 "~하는 동안"이에요.
+Every student brought something to eat for the party.|모든 학생이 파티에 먹을 것을 가져왔다.|몇몇 학생만 파티에 먹을 것을 가져왔다.|모든 학생이 파티에서 선물을 받았다.|What did the students bring?|Food|Music|Presents for the teacher|Games|something to eat은 "먹을 것"이에요.
+The sun had already set when they got home.|그들이 집에 왔을 때 해는 이미 져 있었다.|그들이 집에 왔을 때 해가 막 뜨고 있었다.|그들은 해가 지기 전에 집에 왔다.|What was it like outside when they got home?|Dark|Bright and sunny|Very hot|Full of snow|had already set은 "이미 졌다"예요. 해가 졌으니 어두웠어요.`.split('\n').map(l => l.split('|'));
+
+/* 낱말: 낱말|뜻|품사|문장|묶음(뜻이 비슷해서 함께 보기로 내지 않는 낱말끼리 같은 ~이름, 없으면 빈칸) */
+const WORD3 = `afraid|무서워하는|a|My little brother is [afraid] of big dogs.|~fear
+agree|동의하다|v|I [agree] with you. It is a good idea.|
+alone|혼자|d|He does not like to eat [alone].|
+angry|화난|a|Mom was [angry] because I broke the window.|
+answer|대답|n|Do you know the [answer] to this question?|
+arrive|도착하다|v|The train will [arrive] at ten.|
+asleep|잠든|a|Be quiet. The baby is [asleep].|
+aunt|이모, 고모|n|My [aunt] is my mother's sister.|
+bake|굽다|v|We will [bake] a cake for her birthday.|
+basket|바구니|n|She put the eggs in a [basket].|
+beach|바닷가|n|We made a sand castle at the [beach].|
+believe|믿다|v|I can't [believe] that you ate ten pancakes!|
+below|~보다 아래에|d|The fish swim [below] the boat.|
+blanket|담요|n|I sleep under a warm [blanket].|
+borrow|빌리다|v|May I [borrow] your eraser?|
+bottom|맨 아래, 바닥|n|The toy is at the [bottom] of the box.|
+brave|용감한|a|The [brave] girl saved her friend.|
+breathe|숨 쉬다|v|We need air to [breathe].|
+bridge|다리|n|We crossed the river on a [bridge].|
+bright|밝은|a|The sun is very [bright] today.|
+bring|가져오다|v|Please [bring] your lunch tomorrow.|~bring
+broken|부서진, 고장 난|a|My toy car is [broken], so it can't move.|
+build|짓다|v|Birds [build] nests in trees.|
+busy|바쁜|a|Dad is [busy] with his work today.|
+careful|조심하는|a|Be [careful] with that sharp knife.|
+carry|들고 가다, 나르다|v|Can you [carry] this heavy bag for me?|~bring
+catch|잡다|v|Throw the ball, and I will [catch] it.|
+change|바꾸다, 바뀌다|v|Leaves [change] color in the fall.|
+cheap|값이 싼|a|This pencil is [cheap]. It is only ten cents.|
+choose|고르다|v|You can [choose] one of these three cookies.|
+clean|깨끗한|a|My hands are [clean] because I washed them.|
+climb|오르다|v|Monkeys can [climb] tall trees.|
+cloud|구름|n|A dark [cloud] covered the sun.|
+corner|모퉁이, 구석|n|The chair is in the [corner] of the room.|
+cough|기침하다|v|I [cough] a lot when I have a cold.|
+count|세다|v|Can you [count] from one to one hundred?|
+cousin|사촌|n|My [cousin] is my uncle's son.|
+cross|건너다|v|Look both ways before you [cross] the street.|
+cry|울다|v|Babies [cry] when they are hungry.|
+dangerous|위험한|a|It is [dangerous] to play with fire.|
+dark|어두운|a|I can't see because the room is [dark].|
+deep|깊은|a|The water is too [deep] to stand in.|
+different|다른|a|My socks are two [different] colors.|
+dirty|더러운|a|His shoes are [dirty] from the mud.|
+dream|꿈|n|I had a [dream] about flying last night.|
+drop|떨어뜨리다|v|Don't [drop] the glass, or it will break.|
+early|일찍|d|I got up [early] to see the sun rise.|
+earth|지구|n|The moon goes around the [earth].|
+enjoy|즐기다|v|I [enjoy] playing games with my friends.|
+enough|충분한|a|We have [enough] food for everyone.|
+enter|들어가다|v|Please knock before you [enter] the room.|
+favorite|가장 좋아하는|a|Blue is my [favorite] color.|
+feather|깃털|n|I found a bird's [feather] on the grass.|
+feed|먹이를 주다|v|I [feed] my dog every morning.|
+field|들판, 밭|n|The cows are eating grass in the [field].|
+fill|채우다|v|Please [fill] my cup with water.|
+finish|끝내다|v|You can play after you [finish] your homework.|
+follow|따라가다|v|The ducklings [follow] their mother everywhere.|
+forest|숲|n|Many wild animals live in the [forest].|
+forget|잊다|v|Don't [forget] to bring your umbrella.|
+forgive|용서하다|v|I said sorry, so please [forgive] me.|
+fresh|신선한|a|These apples are [fresh] from the tree.|
+friendly|다정한|a|Our new neighbor is [friendly] and always says hello.|
+garden|정원, 텃밭|n|We grow flowers in our [garden].|
+gentle|부드러운, 온화한|a|Be [gentle] when you hold the baby.|
+gift|선물|n|I gave her a [gift] on her birthday.|
+grow|자라다|v|Puppies [grow] very quickly.|
+guess|짐작하다, 알아맞히다|v|Can you [guess] what is in the box?|
+happen|일어나다, 생기다|v|What will [happen] if I push this button?|
+hard|단단한, 어려운|a|The rock is too [hard] to break.|
+heavy|무거운|a|This bag is too [heavy] for me to lift.|
+hide|숨다, 숨기다|v|Let's [hide] behind the door and surprise him.|
+hole|구멍|n|There is a [hole] in my sock.|
+hope|바라다|v|I [hope] it snows tomorrow.|
+hungry|배고픈|a|I'm [hungry]. Let's eat lunch.|
+hurry|서두르다|v|We must [hurry], or we will miss the bus.|
+island|섬|n|An [island] has water all around it.|
+join|함께하다, 가입하다|v|Do you want to [join] our soccer team?|
+kitchen|부엌|n|Mom is cooking in the [kitchen].|
+ladder|사다리|n|He climbed the [ladder] to fix the roof.|
+later|나중에|d|I'm busy now. I will call you [later].|
+laugh|웃다|v|His funny jokes make me [laugh].|
+lazy|게으른|a|The [lazy] cat sleeps all day.|
+learn|배우다|v|I want to [learn] how to swim.|
+leave|떠나다|v|The bus will [leave] in five minutes.|
+loud|소리가 큰|a|The music is so [loud] that my ears hurt.|
+lucky|운이 좋은|a|I was [lucky] to find my lost ring.|
+meal|식사|n|Breakfast is the first [meal] of the day.|
+middle|가운데|n|There is a tree in the [middle] of the yard.|
+mistake|실수|n|I made a [mistake], so I erased it.|
+mountain|산|n|There is snow on top of the [mountain].|
+neighbor|이웃|n|Our [neighbor] lives in the house next door.|
+nervous|긴장한, 떨리는|a|I feel [nervous] before a test.|~fear
+noise|소음, 시끄러운 소리|n|The old car makes a loud [noise].|
+notice|알아차리다|v|Did you [notice] my new haircut?|
+ocean|바다, 대양|n|Whales live in the [ocean].|
+offer|권하다, 제안하다|v|She will [offer] her seat to the old man.|
+own|자기 자신의|a|I want to have my [own] room.|
+pack|짐을 싸다|v|I need to [pack] my bag for the trip.|
+pick|줍다, 따다|v|We went to the farm to [pick] strawberries.|
+plant|심다|v|We will [plant] a tree in the yard.|
+poor|가난한|a|The [poor] man had no money for food.|
+practice|연습하다|v|I [practice] the piano every day.|
+pretend|~인 척하다|v|The kids [pretend] to be pirates.|
+promise|약속하다|v|I [promise] to come back soon.|
+proud|자랑스러운|a|My parents were [proud] of me when I won.|
+pull|당기다|v|Two horses [pull] the cart.|
+quickly|빨리|d|She ran [quickly] to catch the bus.|
+quiet|조용한|a|Please be [quiet] in the library.|
+reach|닿다, 도착하다|v|I can't [reach] the top shelf.|
+ready|준비된|a|Dinner is [ready]. Come and eat!|
+remember|기억하다|v|I can't [remember] his name.|
+ripe|잘 익은|a|The bananas are yellow and [ripe].|
+sad|슬픈|a|She was [sad] because her fish died.|
+safe|안전한|a|You are [safe] inside the house.|
+scared|겁먹은|a|I was [scared] when the lights went out.|~fear
+secret|비밀|n|Don't tell anyone. It is a [secret].|
+seed|씨앗|n|A tiny [seed] can grow into a big tree.|
+share|나누다, 함께 쓰다|v|Let's [share] this pizza.|
+sharp|날카로운|a|The cat has [sharp] claws.|
+shout|소리치다|v|Don't [shout]. I can hear you.|
+shy|수줍은|a|The [shy] boy hid behind his mother.|
+sick|아픈|a|He stayed in bed because he was [sick].|
+simple|간단한, 쉬운|a|The game is [simple]. Anyone can play it.|
+sink|가라앉다|v|A stone will [sink] in water.|
+smell|냄새|n|I love the [smell] of fresh bread.|
+strange|이상한|a|I heard a [strange] sound in the dark.|
+strong|힘이 센|a|An elephant is big and [strong].|
+surprise|뜻밖의 일, 놀라움|n|The party was a big [surprise] for her.|
+teach|가르치다|v|Can you [teach] me how to ride a bike?|
+thick|두꺼운|a|This book is [thick]. It has 500 pages.|
+thirsty|목마른|a|I'm [thirsty]. Can I have some water?|
+throw|던지다|v|[Throw] the ball to me!|
+tiny|아주 작은|a|An ant is a [tiny] insect.|
+together|함께|d|We walk to school [together].|
+touch|만지다|v|Don't [touch] the hot stove.|
+travel|여행하다|v|I want to [travel] around the world.|
+trouble|곤란, 문제|n|He was in [trouble] because he told a lie.|
+understand|이해하다|v|I don't [understand] this question. Please help me.|
+village|마을|n|Only fifty people live in this small [village].|
+visit|방문하다|v|We [visit] our grandparents every month.|
+wait|기다리다|v|Please [wait] here until I come back.|
+warm|따뜻한|a|This coat keeps me [warm] in winter.|
+waste|낭비하다|v|Don't [waste] water. Turn off the tap.|
+weak|약한|a|He felt [weak] after he was sick.|
+weather|날씨|n|The [weather] is sunny and warm today.|
+whisper|속삭이다|v|We must [whisper] because the baby is sleeping.|
+wild|야생의|a|Lions and tigers are [wild] animals.|
+wise|지혜로운|a|The [wise] old man always gave good advice.|
+wonder|궁금해하다|v|I [wonder] where my cat went.|
+worry|걱정하다|v|Don't [worry]. Everything will be fine.|
+wrap|싸다, 포장하다|v|Let's [wrap] the present in red paper.|
+young|어린, 젊은|a|My sister is too [young] to go to school.|`.split('\n').map(l => l.split('|'));
+
+const D = { READ, WORD, GRAM, CVC, ABC, SENT, WORD3 };
 if (typeof module !== 'undefined') module.exports = D; else root.EnglishData = D;
 })(this);

@@ -3,7 +3,7 @@
    나머지는 보기 순서를 정한다. 이미 낸 유형을 고치거나 지우지 않는다(옛 기록의 문제가 달라진다) */
 (root => {
 'use strict';
-const { READ, WORD, GRAM, CVC, ABC } = typeof module !== 'undefined' ? require('./english-data.js') : root.EnglishData;
+const { READ, WORD, GRAM, CVC, ABC, SENT, WORD3 } = typeof module !== 'undefined' ? require('./english-data.js') : root.EnglishData;
 let R = Math.random;
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -24,7 +24,13 @@ const readQ = n => i => { const [t, text, qs] = READ[i], [q, a, w, why] = qs[n];
 const gloss = w => [`<b>${w[0]}</b>: ${w[1]}`, full(w[3])];
 const same1 = (a, b) => a[1].split(/[, ]+/).some(x => b[1].split(/[, ]+/).includes(x)) || a[0] === b[4] || b[0] === a[4] || (a[4] && a[4] === b[4]);
 const mates = (w, n) => { const l = shuf(WORD.filter(x => x !== w && x[2] === w[2] && !same1(x, w))); return (l.length >= n ? l : shuf(WORD.filter(x => x !== w && !same1(x, w)))).slice(0, n); };
+const mates3 = (w, n) => shuf(WORD3.filter(x => x !== w && x[2] === w[2] && !same1(x, w))).slice(0, n);
 const tiles = (w, n) => { const have = [...new Set(w)], more = shuf([...'abcdefghilmnoprstu'].filter(c => !have.includes(c))).slice(0, Math.max(0, n - have.length)); return shuf([...have, ...more]); };
+/* 글자가 너무 많으면 한 줄에 안 들어가서 열 개까지만 */
+const keys3 = w => tiles(w, Math.min(10, new Set(w).size + 3));
+const sen = t => `<div class="sen en">${t}</div>`;
+/* 시우 문장 규칙에서 이제 내지 않는 어려운 것(몇 번째 자료). 옛 기록에는 그대로 보인다 */
+const HARDG = new Set([7, 24, 27, 29, 30, 33, 35, 36, 37, 38]), EASYG = GRAM.map((_, i) => i).filter(i => !HARDG.has(i));
 const SYN = WORD.map((w, i) => w[4] ? i : -1).filter(i => i >= 0);
 
 const BANK = {
@@ -37,7 +43,19 @@ const BANK = {
       비슷한말: i => { const w = WORD[i]; return { q: '뜻이 가장 비슷한 낱말을 고르세요.', f: big(w[0]), hear: w[0], a: pick(w[4] || w[0], mates(w, 3).map(x => x[0]), 'text', { lang: 'en' }), s: [`<b>${w[0]}</b>, <b>${w[4] || w[0]}</b>: ${w[1]}`, full(w[3])] }; },
       받아쓰기: i => { const w = WORD[i]; return { q: `문장을 듣고 빈칸의 낱말을 쓰세요.<br><span class="en">${blank(w[3])}</span>`, hear: full(w[3]), a: word(w[0]), s: gloss(w) }; }
     },
-    e3: { 빈칸: i => { const [q, a, w, why] = GRAM[i]; return { q: `문장에 알맞은 말을 고르세요.<br><span class="en">${q.replace('___', '_____')}</span>`, a: pick(a, w, 'text', { lang: 'en' }), s: [q.replace('___', a), why] }; } }
+    e3: { 빈칸: i => { const [q, a, w, why] = GRAM[i]; return { q: `문장에 알맞은 말을 고르세요.<br><span class="en">${q.replace('___', '_____')}</span>`, a: pick(a, w, 'text', { lang: 'en' }), s: [q.replace('___', a), why] }; } },
+    /* 2027-01-02: 글이 길고 어려워 힘들어해서 문장 하나씩만 낸다. e1과 e2(5학년 수준)는 옛 기록을 보여 줄 때만 쓴다 */
+    e4: {
+      문장뜻: i => { const [t, ko, x, y] = SENT[i]; return { q: '문장의 뜻을 고르세요.', f: sen(t), hear: t, a: pick(ko, [x, y], 'text', { lang: 'ko' }), s: [t, ko] }; },
+      문장질문: i => { const [t, ko, , , q, a, x, y, z, why] = SENT[i]; return { q: `문장을 읽고 물음에 답하세요.<br><span class="en">${q}</span>`, f: sen(t), hear: t, a: pick(a, [x, y, z], 'text', { lang: 'en' }), s: [ko, why] }; }
+    },
+    e5: {
+      뜻: i => { const w = WORD3[i]; return { q: '이 낱말의 뜻을 고르세요.', f: big(w[0]), hear: w[0], a: pick(w[1], mates3(w, 3).map(x => x[1]), 'text', { lang: 'ko' }), s: gloss(w) }; },
+      영어로: i => { const w = WORD3[i]; return { q: `뜻에 맞는 낱말을 고르세요: ${w[1]}`, a: pick(w[0], mates3(w, 3).map(x => x[0]), 'text', { lang: 'en' }), s: gloss(w) }; },
+      빈칸: i => { const w = WORD3[i]; return { q: `빈칸에 들어갈 낱말을 고르세요.<br><span class="en">${blank(w[3])}</span><small class="mean">뜻: ${w[1]}</small>`, a: pick(w[0], mates3(w, 3).map(x => x[0]), 'text', { lang: 'en' }), s: gloss(w) }; },
+      듣고고르기: i => { const w = WORD3[i]; return { q: `문장을 듣고 빈칸의 낱말을 고르세요.<br><span class="en">${blank(w[3])}</span>`, hear: full(w[3]), a: pick(w[0], mates3(w, 3).map(x => x[0]), 'text', { lang: 'en' }), s: gloss(w) }; },
+      글자맞추기: i => { const w = WORD3[i]; return { q: `글자를 눌러 낱말을 만드세요: ${w[1]}<br><span class="en">${blank(w[3])}</span><small class="mean">${w[0][0]}로 시작하는 ${w[0].length}글자</small>`, a: word(w[0], keys3(w[0])), s: gloss(w) }; }
+    }
   },
   yeonwoo: {
     e1: {
@@ -73,6 +91,13 @@ const INFO = {
   'siwoo.e2.비슷한말': ['비슷한 낱말', '낱말의 뜻을 먼저 떠올리고, 바꾸어 써도 뜻이 통하는 것을 찾아보세요.'],
   'siwoo.e2.받아쓰기': ['듣고 쓰기', '소리를 한 번 더 듣고, 글자를 나누어 써 보세요.'],
   'siwoo.e3.빈칸': ['문장 규칙', '누가 하는 일인지, 언제 일인지 먼저 보세요.'],
+  'siwoo.e4.문장뜻': ['문장의 뜻', '누가, 무엇을 했는지 먼저 찾아보세요. 모르는 낱말은 앞뒤 낱말로 짐작해 보세요.'],
+  'siwoo.e4.문장질문': ['문장 읽고 답하기', '물음에 나온 낱말을 문장에서 찾아보세요.'],
+  'siwoo.e5.뜻': ['쉬운 낱말 뜻', '이 낱말이 나왔던 문장을 떠올려 보세요.'],
+  'siwoo.e5.영어로': ['뜻 보고 낱말 찾기', '보기를 하나씩 소리 내어 읽어 보세요.'],
+  'siwoo.e5.빈칸': ['문장에 맞는 쉬운 낱말', '뜻을 보고, 보기를 하나씩 빈칸에 넣어 읽어 보세요.'],
+  'siwoo.e5.듣고고르기': ['듣고 낱말 고르기', '소리를 한 번 더 듣고, 보기의 첫소리를 견주어 보세요.'],
+  'siwoo.e5.글자맞추기': ['글자로 낱말 만들기', '첫 글자부터 소리 내어 읽으면서 하나씩 눌러 보세요.'],
   'yeonwoo.e1.첫소리': ['첫소리 글자', '소리를 한 번 더 들어 보자.'],
   'yeonwoo.e1.소리그림': ['글자 소리와 그림', '그림을 하나씩 영어로 말해 보자.'],
   'yeonwoo.e2.그림낱말': ['그림에 맞는 낱말', '글자를 하나씩 소리 내어 읽어 보자.'],
@@ -87,13 +112,15 @@ const INFO = {
   'rinwoo.e3.첫글자': ['그림의 첫소리 글자', '소리를 한 번 더 들어 보자.']
 };
 const KIDS = {
-  siwoo: { level: '미국 5학년 읽기(AR 5.0)', units: [['e1', '짧은 글 읽기'], ['e2', '낱말'], ['e3', '문장 규칙']] },
+  /* old: 이제 내지 않는 단원. 옛 기록의 이름을 보여 주려고 남긴다 */
+  siwoo: { level: '미국 3학년 읽기(AR 3.0쯤)', units: [['e4', '문장 읽기'], ['e5', '쉬운 낱말'], ['e3', '문장 규칙'], ['e1', '짧은 글 읽기'], ['e2', '어려운 낱말']], old: ['e1', 'e2'] },
   yeonwoo: { level: '글자 소리와 짧은 낱말', units: [['e1', '글자 소리'], ['e2', '짧은 낱말']] },
   rinwoo: { level: '알파벳', units: [['e1', '대문자'], ['e2', '대문자와 소문자'], ['e3', '글자와 그림']] }
 };
 const is = id => /^\w+\.e\d\./.test(id);
-const count = id => { const [k, u, t] = id.split('.'); return k === 'siwoo' ? u === 'e1' ? READ.length : u === 'e3' ? GRAM.length : WORD.length : k === 'yeonwoo' && u === 'e2' ? CVC.length : ABC.length; };
-const usable = id => id === 'siwoo.e2.비슷한말' ? SYN : Array.from({ length: count(id) }, (_, i) => i);
+const count = id => { const [k, u, t] = id.split('.'); return k === 'siwoo' ? { e1: READ, e2: WORD, e3: GRAM, e4: SENT, e5: WORD3 }[u].length : k === 'yeonwoo' && u === 'e2' ? CVC.length : ABC.length; };
+const old = id => { const [k, u] = id.split('.'); return (KIDS[k].old || []).includes(u); };
+const usable = id => id === 'siwoo.e2.비슷한말' ? SYN : id === 'siwoo.e3.빈칸' ? EASYG : Array.from({ length: count(id) }, (_, i) => i);
 const at = seed => seed % 1000;
 function make(id, seed) {
   const [k, u, t] = id.split('.'); R = rng(Math.floor(seed / 1000) * 7919 + seed % 1000); const p = BANK[k][u][t](Math.min(at(seed), count(id) - 1)); R = Math.random;
@@ -123,14 +150,14 @@ function list(k, units, n, log, today) {
   if (k === 'rinwoo') { const u = one ? units[0] : !done(log, 'e1') ? 'e1' : !done(log, 'e2') ? 'e2' : 'e3'; if (one || types(k, u).length > 1) return letters(u, n, log, today); /* 유형이 하나뿐인 단원은 배운 대문자 복습을 섞는다 */ const c = Math.round(n * .6); return shuf([...letters(u, c, log, today), ...letters('e1', n - c, log, today)]); }
   const take = (u, c) => { if (c <= 0) return; const ts = shuf(types(k, u)), pre = `${k}.${u}.`, free = new Set(); for (let j = 0; j < c; j++) { const id = ts[j % ts.length], pool = usable(id).filter(i => !free.has(i)), i = choose(pool, log, pre, 1, today)[0]; if (i === undefined) break; free.add(i); out.push({ id, seed: seedOf(i) }); } };
   if (k === 'yeonwoo') { if (one) take(units[0], n); else { const l = log.filter(x => x[1].startsWith('yeonwoo.e1.') && !x[6]).slice(-20), ok = l.length >= 20 && l.filter(x => x[4] === 0).length >= 16, a = Math.round(n * (ok ? .2 : .6)); take('e1', a); take('e2', n - a); } return shuf(out); }
-  const story = c => { for (const i of choose(READ.map((_, i) => i).slice(), log, 'siwoo.e1.', c, '0')) types(k, 'e1').forEach(id => out.push({ id, seed: seedOf(i) })); };
-  if (one) { if (units[0] === 'e1') story(1); else take(units[0], n); return out; }
-  story(Math.max(1, Math.round(n / 10))); const g = n >= 10 ? Math.round(n / 10) : 0; take('e3', g); take('e2', n - out.length); return out.slice(0, n);
+  if (one) { take(units[0], n); return shuf(out); }
+  /* 시우: 20문제면 문장 읽기 10, 문장 규칙 2, 낱말 8 */
+  const g = n >= 10 ? Math.round(n / 10) : 0; take('e3', g); take('e4', Math.round(n / 2)); take('e5', n - out.length); return shuf(out);
 }
 /* 두 번 틀린 뒤: 같은 낱말이나 글자를 다른 유형으로. 유형이 하나뿐이면 다른 자료로. 긴 글은 다시 내지 않는다 */
 function again(cur) {
   const [k, u] = cur.id.split('.'), i = at(cur.seed); if (k === 'siwoo' && u === 'e1') return null; const ts = types(k, u).filter(id => id !== cur.id && usable(id).includes(i));
-  if (ts.length) return { id: shuf(ts)[0], seed: seedOf(i) }; const c = count(cur.id); return { id: cur.id, seed: seedOf((i + 1 + Math.floor(Math.random() * Math.min(3, c - 1))) % c) };
+  if (ts.length) return { id: shuf(ts)[0], seed: seedOf(i) }; const l = usable(cur.id).filter(x => x !== i); return { id: cur.id, seed: seedOf(shuf(l)[0]) };
 }
 const more = (id, n, log, today) => choose(usable(id), log, id, n, today).map(i => ({ id, seed: seedOf(i) }));
 const same = (a, b) => a.t === 'pick' ? a.v === b.v : String(a.v).trim().toLowerCase() === b.v.toLowerCase();
@@ -152,6 +179,6 @@ function hear(a, heard) {
   }
   return null;
 }
-const API = { KIDS, INFO, is, make, list, again, more, same, hear, types, usable, seedOf };
+const API = { KIDS, INFO, is, make, list, again, more, same, hear, types, usable, seedOf, old };
 if (typeof module !== 'undefined') module.exports = API; else root.English = API;
 })(this);
