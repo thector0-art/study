@@ -1,0 +1,47 @@
+// 슈연린팜으로 하기: 아이들 기록이 그대로인지, 모든 고르기 조합, 건너뛰기, 부모님 화면, 순위, 다른 태블릿과 모으기, 파일로 옮기기. 그림은 /tmp/fm_*.png
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');const {chromium}=require('playwright');const D=process.env.MATH||path.resolve(__dirname,'../..');const ty={'.html':'text/html;charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.mp3':'audio/mpeg'};
+let bad=0;const say=(ok,t)=>{if(!ok)bad++;console.log((ok?'됨: ':'안 됨: ')+t)};const files={},TOK='github_pat_'+'A1b2'.repeat(20);
+http.createServer((q,s)=>{let u=decodeURI(q.url.split('?')[0]);if(u=='/')u='/index.html';fs.readFile(D+u,(e,d)=>{s.writeHead(e?404:200,{'content-type':ty[path.extname(u)]||'application/octet-stream'});s.end(d)})}).listen(8195,async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const tab=async()=>{const c=await b.newContext({viewport:{width:1280,height:800}});await c.route('https://api.github.com/**',async r=>{const q=r.request(),u=q.url().replace('https://api.github.com/repos/thector0-art/mathbook-data','').split('?')[0],h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},J=(st,o)=>r.fulfill({status:st,headers:h,contentType:'application/json',body:JSON.stringify(o)});
+ if(q.method()=='OPTIONS')return J(204,{});if(u==='')return J(200,{private:true,permissions:{push:true}});if(u.startsWith('/git/trees'))return J(200,{tree:Object.entries(files).map(([path,f])=>({path,sha:f.sha}))});if(u.startsWith('/git/blobs/'))return J(200,{content:Object.values(files).find(f=>f.sha==u.slice(11)).c});
+ const p=u.replace('/contents/','');if(q.method()=='GET')return files[p]?J(200,{sha:files[p].sha}):J(404,{});const o=JSON.parse(q.postData());if(files[p]&&files[p].sha!==o.sha)return J(409,{});files[p]={sha:crypto.randomBytes(20).toString('hex'),c:o.content};return J(200,{content:{sha:files[p].sha}})});
+ const p=await c.newPage();p.on('pageerror',e=>say(0,'오류 '+e.stack.slice(0,300)));await p.goto('http://localhost:8195/');await p.waitForSelector('.home');return p};
+const p=await tab(),pin=async p=>{for(let i=0;i<4;i++)await p.click('[data-pn="0"]')},L=(k,v)=>p.click(`[data-l="${k}"][data-w="${v}"]`);
+// 아이들 기록을 넣어 둔다: 시우는 많이 맞힌 기록, 모두 오늘 문제를 푸는 중
+await p.evaluate(()=>{const d=new Date(Date.now()-864e5),t=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;for(const [k,id] of [['siwoo','siwoo.v6.부피'],['yeonwoo','yeonwoo.a1.세기'],['rinwoo','rinwoo.n.세기']]){const K=__mb.st.kids[k];for(let i=0;i<30;i++)K.log.push([t,id,i*77+5,10,i%9?0:2,[],0,20,30]);K.pts=700;K.day.i=3;K.day.tries=1}__mb.save()});
+await p.reload();await p.waitForSelector('.home');await p.waitForTimeout(2500);const kids=p=>p.evaluate(()=>JSON.stringify(['siwoo','yeonwoo','rinwoo'].map(k=>({...__mb.st.kids[k],pic:0})))),before=await kids(p);
+await p.screenshot({path:'/tmp/fm_home.png'});await p.click('.fm');await pin(p);await p.waitForSelector('.lab');await p.screenshot({path:'/tmp/fm_lab.png',fullPage:true});
+const sheet=async()=>{await p.click('#lgo');const r=await p.evaluate(()=>[document.querySelector('.cnt').textContent,document.querySelector('.fmt').textContent]);return r};
+// 모든 조합을 열어 본다 (문제 수가 맞는지, 그 조건의 문제인지)
+let combos=0;const opt=k=>p.$$eval(`[data-l="${k}"]`,l=>l.map(x=>x.dataset.w));const go=async want=>{combos++;const [c,t]=await sheet();if(want&&!want(t,+c.split('/')[1]))say(0,`조합 ${c} ${t}`);await p.click('.back');await p.waitForSelector('.lab')};
+for(const k of ['siwoo','yeonwoo','rinwoo'])for(const j of ['m','e']){await L('k',k);await L('j',j);for(const key of ['lv','term','max','any'])for(const v of await opt(key)){await L(key,v);const nm={s0:'기본',s1:'어려운 문제',s2:'6학년 1학기',s3:'여러 단계 심화'}[v];await go((t,n)=>n===10&&(!nm||t.endsWith(nm)))}
+ if(await p.$('[data-l=lv]'))await L('lv','');if(await p.$('[data-l=any]'))await L('any','0');const us=await opt('u');for(const u of us.length?us:['']){if(us.length)await L('u',u);for(const t of await opt('t')){await L('t',t);const nm=t&&t.split('.')[2]&&await p.evaluate(t=>({...MathBook.INFO,...English.INFO})[t][0],t);await go((x,n)=>n>=(t||j==='m'?5:3)&&(!nm||x.includes(nm)))}}}
+say(!bad,`고르기 조합 ${combos}가지 모두 열림`);say(await kids(p)===before,'조합을 모두 열어 봐도 아이들 기록 그대로');
+// 풀어 보기: 시우 5문제 (맞힘, 건너뛰기, 힌트 뒤 맞힘, 두 번 틀림과 비슷한 문제, 맞힘)
+await L('k','siwoo');await L('j','m');await L('lv','s3');await L('n','5');
+await p.click('#lgo');await p.screenshot({path:'/tmp/fm_solve.png'});
+// 화면만 보고 답을 알 수 없으므로 직접 만든 문제지로 푼다
+const run=(k,l)=>p.evaluate(([k,l])=>{window.SS={list:l,i:0,tries:0,wrong:[],sim:null,got:0,first:0,farm:1};__mb.solve(k,SS)},[k,l]),put=ok=>p.evaluate(ok=>{const c=SS.sim||SS.list[SS.i],a=__mb.make(c.id,c.seed,c.max).a,C=q=>document.querySelector(q).click();if(a.t==='pick')C(`[data-o="${ok?a.v:a.opts.findIndex((_,i)=>i!==a.v&&!SS.wrong.includes(i))}"]`);else for(const x of String(ok?a.v:a.v+1))C(`[data-n="${x}"]`);document.querySelector('#ok')?.click()},ok);
+await run('siwoo',[1,2,3,4].map(i=>({id:'siwoo.v6.부피',seed:i*991,max:10})));
+await put(1);await p.click('#nx');await p.click('.skip');await put(0);await put(1);await p.click('#nx');await put(0);await put(0);await p.click('#nx');await put(1);await p.click('#nx');await p.waitForSelector('.labend');await p.screenshot({path:'/tmp/fm_end.png'});console.log('   ',await p.textContent('.labend p'));
+say(JSON.stringify(await p.evaluate(()=>__mb.st.kids.farm.log.map(l=>[l[1],l[4],l[6]])))==='[["siwoo.v6.부피",0,0],["siwoo.v6.부피",1,0],["siwoo.v6.부피",2,0],["siwoo.v6.부피",0,1]]','슈연린팜 기록에 네 줄, 건너뛴 것은 없음');
+await run('rinwoo',[{id:'rinwoo.e1.듣기',seed:77002,max:10}]);await put(1);await p.click('#nx');await run('yeonwoo',[{id:'yeonwoo.a1.세기',seed:77002,max:10}]);await put(0);await put(1);await p.click('#nx');
+say(await kids(p)===before,'풀고 나서도 아이들 기록, 점수, 오늘 문제 그대로');
+// 슈연린팜 기록, 부모님 화면
+await p.click('#flog');await p.waitForSelector('.par2');await p.click('[data-ps=m]');await p.click('[data-fk=siwoo]');await p.waitForTimeout(200);await p.screenshot({path:'/tmp/fm_cal.png'});say((await p.textContent('.dayb')).includes('3문제를 풀어서')&&(await p.textContent('[data-fk=yeonwoo]')).includes('1문제'),'슈연린팜 달력에 3문제');
+await p.click('[data-v=type]');await p.screenshot({path:'/tmp/fm_type.png',fullPage:true});await p.click('[data-more]');say(!!(await p.$('.fmt')),'유형 분석의 5문제 연습도 슈연린팜으로');await p.click('.back');await p.click('#flog');await p.click('[data-v=miss]');say(await p.locator('details').count()===2,'틀린 문제 2개');await p.click('details summary');
+await p.click('[data-p=siwoo]');await p.click('[data-v=cal]');say((await p.textContent('.nums')).includes('30푼 문제')||(await p.textContent('.calbox')).includes('이날은 푼 문제가 없어요'),'시우 달력에는 슈연린팜 것이 없음');
+await p.click('[data-v=type]');await p.click('[data-s="0"]');say((await p.textContent('.nums')).startsWith('30푼 문제'),'시우 유형 분석은 30문제 그대로');
+// 파일로 옮기기
+await p.click('[data-v=set]');const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#out')]);const f='/tmp/fm_out.json';await dl.saveAs(f);const o=JSON.parse(fs.readFileSync(f));say(o.data.kids.farm.log.length===6,'기록 파일에 슈연린팜도 들어감');
+delete o.data.kids.farm;fs.writeFileSync('/tmp/fm_old.json',JSON.stringify(o));await p.setInputFiles('#pick','/tmp/fm_old.json');await p.click('#yes');say(await p.evaluate(()=>__mb.st.kids.farm.log.length)===6,'예전 기록 파일을 가져와도 슈연린팜 기록이 남음');
+// 기록 모으기
+const link=async p=>p.evaluate(t=>Net.link(t,'thector0-art/mathbook-data'),TOK);say(!(await link(p)),'연결');const names=Object.keys(files).map(x=>x.split('/')[2].slice(0,2)).sort().join();say(/k4/.test(names),'올라간 파일 '+names);
+const q=await tab();await link(q);await q.evaluate(()=>Net.pull());say(await q.evaluate(()=>Net.docs('farm').reduce((n,d)=>n+d.log.length,0))===6&&await q.evaluate(()=>Net.docs('siwoo').reduce((n,d)=>n+d.log.length,0))===30,'다른 태블릿: 슈연린팜 6줄, 시우 30줄');
+say(!Object.values(files).some(f=>/siwoo|yeonwoo|rinwoo|슈연린|시우|연우|린우/.test(Buffer.from(f.c,'base64').toString())),'올린 파일에 이름 없음');
+await q.click('.rkb');await q.waitForSelector('.fmr');await q.waitForTimeout(1200);await q.screenshot({path:'/tmp/fm_rank.png'});say(await q.locator('.rkp li').count()===3,'순위는 세 아이만: '+await q.textContent('.fmr'));
+// 슈연린팜이 없던 기록으로 열기
+await q.evaluate(()=>{delete __mb.st.kids.farm;__mb.save()});await q.waitForTimeout(300);await q.reload();await q.waitForSelector('.home');say(await q.evaluate(()=>__mb.st.kids.farm.log.length)===0,'예전 판 기록에서 열림');
+// 화면 크기
+for(const [w,h] of [[1280,800],[960,600],[800,1280],[390,844],[360,640]]){await q.setViewportSize({width:w,height:h});const over=()=>q.evaluate(()=>document.documentElement.scrollWidth-innerWidth);const r=[];await q.reload();await q.waitForSelector('.home');r.push(await over(),await q.evaluate(()=>{const b=[...document.querySelectorAll('.hd>*')].map(x=>x.getBoundingClientRect()).filter(x=>x.width);return Math.max(0,...b.map(x=>x.right-innerWidth),...b.slice(1).map((x,i)=>b[i].right-x.left))}));await q.screenshot({path:`/tmp/fm_${w}_home.png`});await q.click('.fm');await pin(q);await q.waitForSelector('.lab');await q.click('[data-l=u][data-w=v6]');r.push(await over());await q.screenshot({path:`/tmp/fm_${w}_lab.png`});await q.click('#lgo');r.push(await over());await q.waitForTimeout(300);await q.screenshot({path:`/tmp/fm_${w}_solve.png`});say(r.every(x=>x<=1),`화면 ${w}x${h} 넘침 없음 ${r}`)}
+console.log(bad?`안 됨 ${bad}개`:'모두 됨');await b.close();process.exit(bad?1:0)});
