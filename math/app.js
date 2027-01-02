@@ -55,9 +55,9 @@ const save = () => { st.at = Date.now(); keep(JSON.stringify(st)); try { localSt
 const unitsOf = k => KIDS[k].units.filter(u => k !== 'yeonwoo' || !st.set.term || !u[2] || u[2] === st.set.term).map(u => u[0]);
 const newSeed = () => (Math.random() * 4294967296) >>> 0;
 /* 연우는 여러 단원을 섞을 때 열 문제 중 셋은 곱하기 (둘은 두 자리 × 한 자리, 하나는 2~5단) */
-/* 시우는 20문제에 [기본, 어려운 5학년, 6학년 1학기, 여러 단계 심화]를 이만큼 섞는다. 새 점수로 푼 기록 20문제마다 한 번에 맞힌 비율이 90% 이상이면 한 단계 어렵게, 70% 아래면 한 단계 쉽게 해서 80% 안팎을 맞춘다 */
-const REV = { siwoo: 4, yeonwoo: 2, rinwoo: 2 }, MIX = [[9, 5, 4, 2], [6, 5, 5, 4], [4, 4, 6, 6], [2, 4, 6, 8], [0, 2, 7, 11]];
-function level() { const l = all('siwoo').log.filter(x => x[8] && !x[6] && !/\.e\d\./.test(x[1])); let v = 2; for (let i = 0; i + 20 <= l.length; i += 20) { const c = l.slice(i, i + 20).filter(x => x[4] === 0).length; v = Math.max(0, Math.min(4, v + (c >= 18 ? 1 : c < 14 ? -1 : 0))); } return v; }
+/* 시우는 20문제에 [기본, 어려운 5학년, 6학년 1학기, 여러 단계 심화]를 이만큼 섞는다. 새 점수로 푼 기록 20문제마다 한 번에 맞힌 비율이 90% 이상이면 한 단계 어렵게, 70% 아래면 한 단계 쉽게 해서 80% 안팎을 맞춘다. 2027-01-02: 갑자기 어려워져 힘들어해서 처음 섞는 수를 4·4·6·6에서 12·4·3·1로 낮추고, 틀린 유형 복습도 이 수 안에서만 낸다 */
+const REV = { siwoo: 5, yeonwoo: 2, rinwoo: 2 }, MIX = [[18, 2, 0, 0], [15, 3, 2, 0], [12, 4, 3, 1], [9, 5, 4, 2], [6, 5, 5, 4], [4, 4, 6, 6]];
+function level() { const l = all('siwoo').log.filter(x => x[8] && !x[6] && !/\.e\d\./.test(x[1])); let v = 2; for (let i = 0; i + 20 <= l.length; i += 20) { const c = l.slice(i, i + 20).filter(x => x[4] === 0).length; v = Math.max(0, Math.min(MIX.length - 1, v + (c >= 18 ? 1 : c < 14 ? -1 : 0))); } return v; }
 const dno = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5), { step, OLDT } = MathBook;
 /* 다시 풀 유형: 한 번에 못 맞힌 날부터 1일, 3일, 7일 뒤에 같은 유형의 새 문제를 낸다. 그때 맞히면 다음 간격으로 가고, 세 번 맞히면 끝난다 */
 function dueList(log, now) {
@@ -70,11 +70,14 @@ const face1 = (id, seed) => { const p = make(id, seed, 10); return p.q + (p.f ||
 function freshOne(id, log) { const seen = new Set(log.filter(l => l[1] === id).slice(-400).map(l => face1(id, l[2]))); let s, n = 0; do s = newSeed(); while (seen.has(face1(id, s)) && ++n < 60); return { id, seed: s }; }
 function siwooList(units, n, lv = level()) {
   const log = all('siwoo').log, now = day(), last = {}; for (const l of log) last[l[1]] = l[0];
-  const back = dueList(log, now).filter(id => units.includes(id.split('.')[1])).slice(0, Math.round(n / 4)), ids = Object.keys(INFO).filter(id => id.startsWith('siwoo.') && !OLDT.has(id) && !back.includes(id) && units.includes(id.split('.')[1]));
+  const m = MIX[lv], c = m.map(x => Math.floor(n * x / 20)); for (let i = 0; c.reduce((a, b) => a + b, 0) < n; i = (i + 1) % 4) if (m[i]) c[i]++;
+  /* 다시 풀 유형이 어려운 것뿐이어도 그 난이도의 몫만큼만. 남은 것은 다음 날로 */
+  const back = []; for (const id of dueList(log, now)) if (back.length < Math.round(n / 4) && units.includes(id.split('.')[1]) && c[step(id)] > 0) { c[step(id)]--; back.push(id); }
+  const ids = Object.keys(INFO).filter(id => id.startsWith('siwoo.') && !OLDT.has(id) && !back.includes(id) && units.includes(id.split('.')[1]));
   /* 오래 안 나온 유형부터. 한 단원만 몰리지 않게 단원마다 몇 개까지만 */
   const age = id => (last[id] ? Math.min(30, dno(now) - dno(last[id])) : 30) + Math.random() * 3, per = {}, cap = Math.ceil(n / 8), out = back.map(id => ({ ...freshOne(id, log), rv: 1 }));
   const take = (s, c) => { const l = ids.filter(id => s === null || step(id) === s).map(id => [age(id), id]).sort((a, b) => b[0] - a[0]).map(x => x[1]); for (const tight of [1, 0]) for (const id of l) { if (c <= 0) return; const u = id.split('.')[1]; if (out.some(x => x.id === id) || (tight && (per[u] || 0) >= cap)) continue; per[u] = (per[u] || 0) + 1; out.push(freshOne(id, log)); c--; } };
-  const m = MIX[lv], r = n - out.length, c = m.map(x => Math.floor(r * x / 20)); for (let i = 3; c.reduce((a, b) => a + b, 0) < r; i = (i + 3) % 4) if (m[i]) c[i]++; c.forEach((x, s) => take(s, x)); take(null, n - out.length);
+  c.forEach((x, s) => take(s, x)); take(null, n - out.length);
   while (out.length < n) out.push(freshOne(ids[Math.floor(Math.random() * ids.length)], log));
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out;
 }
